@@ -15,6 +15,7 @@ This guide installs GARM as a native Linux service managed by systemd, using the
   - [7. Initialize GARM](#7-initialize-garm)
   - [Next steps](#next-steps)
   - [Log rotation](#log-rotation)
+  - [Readiness notification](#readiness-notification)
 
 <!-- /TOC -->
 
@@ -274,3 +275,9 @@ sudo systemctl reload garm
 ```
 
 The default systemd unit file already includes the `ExecReload` directive needed for this to work.
+
+## Readiness notification
+
+GARM notifies systemd once the API server is listening and again when it starts shutting down. The default unit file uses `Type=simple`, which ignores these notifications. If other units need to wait for the GARM API (for example a unit that configures GARM after it starts), set `Type=notify` in the `[Service]` section, for example with `sudo systemctl edit garm`. Units ordered with `After=garm.service` are then started only once the API accepts connections. The whole startup, including database migrations, then has to finish within `TimeoutStartSec`, which is 90 seconds by default. Raise it in the same drop-in if GARM takes longer to start.
+
+Only do this with a GARM version that sends the notification. With an older binary, a `Type=notify` unit never becomes ready and systemd stops it when the start timeout expires.
