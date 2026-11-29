@@ -112,7 +112,13 @@ func runServer() error {
 
 	go serve(ctx, srv, listener, cfg.APIServer)
 
+	// The listener is bound, so the kernel queues connections from now on
+	// and the server answers them as soon as it starts accepting.
+	sdNotify(ctx, garmUtil.SdNotifyReady)
+
 	<-ctx.Done()
+
+	sdNotify(ctx, garmUtil.SdNotifyStopping)
 
 	shutdownServer(srv)
 	shutdownComponents(comp)
@@ -338,6 +344,19 @@ func serve(ctx context.Context, srv *http.Server, listener net.Listener, apiCfg 
 		if err := srv.Serve(listener); err != http.ErrServerClosed {
 			slog.With(slog.Any("error", err)).ErrorContext(ctx, "Listening")
 		}
+	}
+}
+
+// sdNotify reports state to the service manager. It does nothing unless garm
+// was started with NOTIFY_SOCKET set, as systemd does for Type=notify units.
+func sdNotify(ctx context.Context, state string) {
+	sent, err := garmUtil.SdNotify(state)
+	if err != nil {
+		slog.With(slog.Any("error", err)).ErrorContext(ctx, "failed to notify service manager", "state", state)
+		return
+	}
+	if sent {
+		slog.DebugContext(ctx, "notified service manager", "state", state)
 	}
 }
 
