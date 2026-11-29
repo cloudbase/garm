@@ -270,6 +270,12 @@ func (g *githubClient) GetWorkflowJobByID(ctx context.Context, owner, repo strin
 }
 
 func parseError(response *github.Response, err error) error {
+	// Some wrappers have no response to pass along; a nil error is then the
+	// only sign of success.
+	if response == nil && err == nil {
+		return nil
+	}
+
 	var statusCode int
 	if response != nil {
 		statusCode = response.StatusCode
