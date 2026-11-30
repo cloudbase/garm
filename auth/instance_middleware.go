@@ -101,6 +101,19 @@ func (i *instanceToken) NewInstanceJWTToken(instance params.Instance, entity par
 
 // instanceMiddleware is the authentication middleware
 // used with gorilla
+// CachedScaleSetLookup resolves a scale set from the in-memory entity cache.
+// It is wired to cache.GetScaleSetByID at startup: auth cannot import the
+// cache package directly (the cache tests import internal/testing, which
+// imports auth). When unset or on a miss, the database is used.
+var CachedScaleSetLookup func(scaleSetID uint) (params.ScaleSet, bool)
+
+func lookupCachedScaleSet(scaleSetID uint) (params.ScaleSet, bool) {
+	if CachedScaleSetLookup == nil {
+		return params.ScaleSet{}, false
+	}
+	return CachedScaleSetLookup(scaleSetID)
+}
+
 type instanceMiddleware struct {
 	store dbCommon.Store
 	cfg   config.JWTAuth
@@ -121,7 +134,15 @@ func getForgeEntityFromInstance(ctx context.Context, store dbCommon.Store, insta
 	case instance.PoolID != "":
 		entityGetter, err = store.GetPoolByID(ctx, instance.PoolID)
 	case instance.ScaleSetID != 0:
-		entityGetter, err = store.GetScaleSetByID(ctx, instance.ScaleSetID)
+		// Every runner callback and metadata request is authenticated here.
+		// GetScaleSetByID preloads and unseals every instance of the scale
+		// set, which made each request O(runners) and OOMed GARM during job
+		// bursts. Only the owning entity's ID is needed, so use the cache.
+		if scaleSet, ok := lookupCachedScaleSet(instance.ScaleSetID); ok {
+			entityGetter = scaleSet
+		} else {
+			entityGetter, err = store.GetScaleSetByID(ctx, instance.ScaleSetID)
+		}
 	default:
 		return params.ForgeEntity{}, errors.New("instance not associated with a pool or scale set")
 	}

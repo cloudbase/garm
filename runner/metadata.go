@@ -288,7 +288,7 @@ func (r *Runner) GetInstanceMetadata(ctx context.Context) (params.InstanceMetada
 		extraSpecs = pool.ExtraSpecs
 		enableShell = pool.EnableShell
 	case instance.ScaleSetID != 0:
-		scaleSet, err := r.store.GetScaleSetByID(r.ctx, instance.ScaleSetID)
+		scaleSet, err := r.getScaleSetForInstance(instance)
 		if err != nil {
 			return params.InstanceMetadata{}, fmt.Errorf("failed to get scale set: %w", err)
 		}
@@ -418,7 +418,7 @@ func (r *Runner) GetRunnerInstallScript(ctx context.Context) ([]byte, error) {
 		templateID = pool.TemplateID
 		enableShell = pool.EnableShell
 	case instance.ScaleSetID > 0:
-		scaleSet, err := r.store.GetScaleSetByID(r.ctx, instance.ScaleSetID)
+		scaleSet, err := r.getScaleSetForInstance(instance)
 		if err != nil {
 			return nil, fmt.Errorf("failed to get scale set for instance: %w", err)
 		}
@@ -945,4 +945,15 @@ func (r *Runner) GetGARMToolsReadHandler(ctx context.Context, toolsID uint) (io.
 		return nil, fmt.Errorf("failed to open file object: %w", err)
 	}
 	return readCloser, nil
+}
+
+// getScaleSetForInstance returns the scale set an instance belongs to,
+// preferring the cache. Runners hit the metadata endpoints many times while
+// they boot, and GetScaleSetByID loads and unseals every instance of the
+// scale set, none of which is needed here.
+func (r *Runner) getScaleSetForInstance(instance params.Instance) (params.ScaleSet, error) {
+	if scaleSet, ok := cache.GetScaleSetByID(instance.ScaleSetID); ok {
+		return scaleSet, nil
+	}
+	return r.store.GetScaleSetByID(r.ctx, instance.ScaleSetID)
 }
