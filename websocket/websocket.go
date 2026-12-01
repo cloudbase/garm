@@ -57,8 +57,20 @@ func (h *Hub) run() {
 		case <-h.ctx.Done():
 			return
 		case message := <-h.broadcast:
-			staleClients := []string{}
+			// Register and Unregister mutate h.clients under h.mux from
+			// HTTP handler goroutines. Iterating the map unlocked crashed
+			// GARM with "concurrent map iteration and map write" when UI
+			// clients disconnected. Snapshot under the lock and write
+			// outside it, so a slow client does not block (un)registering.
+			h.mux.Lock()
+			clients := make(map[string]*Client, len(h.clients))
 			for id, client := range h.clients {
+				clients[id] = client
+			}
+			h.mux.Unlock()
+
+			staleClients := []string{}
+			for id, client := range clients {
 				if client == nil {
 					staleClients = append(staleClients, id)
 					continue
