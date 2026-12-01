@@ -74,6 +74,11 @@ func TestParseErrorMapsWrappedErrorResponse(t *testing.T) {
 	require.ErrorContains(t, err, "secondary rate limit")
 }
 
+func TestParseErrorNilErrorWithoutResponse(t *testing.T) {
+	// Some call sites have no response to pass along.
+	require.NoError(t, parseError(nil, nil))
+}
+
 func TestRunnersDisabledErrorConvertsNotFound(t *testing.T) {
 	g := &githubClient{entity: params.ForgeEntity{
 		EntityType: params.ForgeEntityTypeRepository,
