@@ -676,7 +676,7 @@
 						<p class="mt-1 text-sm text-red-600">Please enter a valid URL</p>
 					{/if}
 					<p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-						URL where GitHub/Gitea will send webhook events for job notifications
+						URL where GitHub/Gitea/Forgejo will send webhook events for job notifications
 					</p>
 				</div>
 

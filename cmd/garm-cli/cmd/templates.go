@@ -73,16 +73,20 @@ var templateCreateCmd = &cobra.Command{
 
 		forge := params.EndpointType(templateForgeType)
 		switch forge {
-		case params.GithubEndpointType, params.GiteaEndpointType:
+		case params.GithubEndpointType, params.GiteaEndpointType, params.ForgejoEndpointType:
 		default:
-			return fmt.Errorf("invalid forge type: %q (supported: %s)", forge, strings.Join([]string{string(params.GithubEndpointType), string(params.GiteaEndpointType)}, ", "))
+			return fmt.Errorf("invalid forge type: %q (supported: %s)", forge, strings.Join([]string{string(params.GithubEndpointType), string(params.GiteaEndpointType), string(params.ForgejoEndpointType)}, ", "))
 		}
 
 		osType := commonParams.OSType(templateOSType)
 		switch osType {
 		case commonParams.Linux, commonParams.Windows:
 		default:
-			return fmt.Errorf("invalid OS type: %q (supported: %s)", osType, strings.Join([]string{string(params.GithubEndpointType), string(params.GiteaEndpointType)}, ", "))
+			return fmt.Errorf("invalid OS type: %q (supported: %s)", osType, strings.Join([]string{string(commonParams.Linux), string(commonParams.Windows)}, ", "))
+		}
+
+		if forge == params.ForgejoEndpointType && osType != commonParams.Linux {
+			return fmt.Errorf("%q runners are not supported for forgejo: no runner assets are published for %q", osType, osType)
 		}
 
 		if templatePath == "" {
@@ -387,9 +391,9 @@ restore only a specific template. When either flag is specified, both must be pr
 		if forgeChanged {
 			forge := params.EndpointType(templateForgeType)
 			switch forge {
-			case params.GithubEndpointType, params.GiteaEndpointType:
+			case params.GithubEndpointType, params.GiteaEndpointType, params.ForgejoEndpointType:
 			default:
-				return fmt.Errorf("invalid forge type: %q (supported: %s)", forge, strings.Join([]string{string(params.GithubEndpointType), string(params.GiteaEndpointType)}, ", "))
+				return fmt.Errorf("invalid forge type: %q (supported: %s)", forge, strings.Join([]string{string(params.GithubEndpointType), string(params.GiteaEndpointType), string(params.ForgejoEndpointType)}, ", "))
 			}
 
 			osType := commonParams.OSType(templateOSType)
@@ -397,6 +401,10 @@ restore only a specific template. When either flag is specified, both must be pr
 			case commonParams.Linux, commonParams.Windows:
 			default:
 				return fmt.Errorf("invalid OS type: %q (supported: %s)", osType, strings.Join([]string{string(commonParams.Linux), string(commonParams.Windows)}, ", "))
+			}
+
+			if forge == params.ForgejoEndpointType && osType != commonParams.Linux {
+				return fmt.Errorf("%q runners are not supported for forgejo: no runner assets are published for %q", osType, osType)
 			}
 
 			restoreReq.Body.Forge = forge

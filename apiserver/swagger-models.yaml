@@ -331,6 +331,13 @@ definitions:
         import:
             package: github.com/cloudbase/garm/params
             alias: garm_params
+  UpdateForgejoEndpointParams:
+    type: object
+    x-go-type:
+        type: UpdateForgejoEndpointParams
+        import:
+            package: github.com/cloudbase/garm/params
+            alias: garm_params
   ForgeEndpoint:
     type: object
     x-go-type:
@@ -361,6 +368,13 @@ definitions:
         import:
             package: github.com/cloudbase/garm/params
             alias: garm_params
+  CreateForgejoEndpointParams:
+    type: object
+    x-go-type:
+        type: CreateForgejoEndpointParams
+        import:
+            package: github.com/cloudbase/garm/params
+            alias: garm_params
   CreateGithubCredentialsParams:
     type: object
     x-go-type:
@@ -375,6 +389,13 @@ definitions:
         import:
             package: github.com/cloudbase/garm/params
             alias: garm_params
+  CreateForgejoCredentialsParams:
+    type: object
+    x-go-type:
+        type: CreateForgejoCredentialsParams
+        import:
+            package: github.com/cloudbase/garm/params
+            alias: garm_params
   UpdateGithubCredentialsParams:
     type: object
     x-go-type:
@@ -386,6 +407,13 @@ definitions:
     type: object
     x-go-type:
         type: UpdateGiteaCredentialsParams
+        import:
+            package: github.com/cloudbase/garm/params
+            alias: garm_params
+  UpdateForgejoCredentialsParams:
+    type: object
+    x-go-type:
+        type: UpdateForgejoCredentialsParams
         import:
             package: github.com/cloudbase/garm/params
             alias: garm_params

@@ -35,7 +35,7 @@
 
 	let wizardState = {
 		endpointName: '',
-		forgeType: '' as 'github' | 'gitea' | '',
+		forgeType: '' as 'github' | 'gitea' | 'forgejo' | '',
 		credentialsName: '',
 		entityType: '' as 'repository' | 'organization' | 'enterprise' | 'forge_instance' | '',
 		entityId: '',
@@ -51,7 +51,7 @@
 		{ number: 4, title: 'Runner', description: 'Create pool or scale set' }
 	];
 
-	function handleEndpointComplete(event: CustomEvent<{ endpointName: string; forgeType: 'github' | 'gitea' }>) {
+	function handleEndpointComplete(event: CustomEvent<{ endpointName: string; forgeType: 'github' | 'gitea' | 'forgejo' }>) {
 		wizardState.endpointName = event.detail.endpointName;
 		wizardState.forgeType = event.detail.forgeType;
 		currentStep = 2;
@@ -168,7 +168,7 @@
 				<div class="text-sm text-gray-600 dark:text-gray-300 space-y-3">
 					<p>This wizard will help you connect a forge to self-hosted runners. You'll set up:</p>
 					<ul class="list-disc list-inside space-y-1.5 ml-1">
-						<li>A <strong>forge endpoint</strong> (GitHub or Gitea)</li>
+						<li>A <strong>forge endpoint</strong> (GitHub, Gitea or Forgejo)</li>
 						<li><strong>Credentials</strong> to authenticate with it</li>
 						<li>A <strong>repository, organization, or enterprise</strong> to manage</li>
 						<li>A <strong>pool or scale set</strong> to provision runners</li>

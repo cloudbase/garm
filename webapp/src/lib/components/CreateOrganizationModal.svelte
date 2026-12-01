@@ -13,7 +13,7 @@
 
 	let loading = false;
 	let error = '';
-	let selectedForgeType: 'github' | 'gitea' | '' = 'github';
+	let selectedForgeType: 'github' | 'gitea' | 'forgejo' | '' = 'github';
 
 	// Get credentials from eager cache
 	$: credentials = $eagerCache.credentials;

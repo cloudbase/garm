@@ -374,6 +374,11 @@ func (s *sqlDatabase) ensureTemplates(ctx context.Context, migrateTemplates bool
 		return fmt.Errorf("failed to get windows template for gitea: %w", err)
 	}
 
+	forgejoLinuxData, err := templates.GetTemplateContent(commonParams.Linux, params.ForgejoEndpointType)
+	if err != nil {
+		return fmt.Errorf("failed to get linux template for forgejo: %w", err)
+	}
+
 	adminCtx := auth.GetAdminContext(ctx)
 
 	githubWindowsParams := params.CreateTemplateParams{
@@ -424,6 +429,18 @@ func (s *sqlDatabase) ensureTemplates(ctx context.Context, migrateTemplates bool
 		return fmt.Errorf("failed to create gitea windows template: %w", err)
 	}
 
+	forgejoLinuxParams := params.CreateTemplateParams{
+		Name:        "forgejo_linux",
+		Description: "Default Linux runner install template for Forgejo",
+		OSType:      commonParams.Linux,
+		ForgeType:   params.ForgejoEndpointType,
+		Data:        forgejoLinuxData,
+		IsSystem:    true,
+	}
+	if _, err := s.CreateTemplate(adminCtx, forgejoLinuxParams); err != nil {
+		return fmt.Errorf("failed to create forgejo linux template: %w", err)
+	}
+
 	return nil
 }
 
@@ -433,6 +450,7 @@ func initSchema(tx *gorm.DB) error {
 		&GithubEndpoint{},
 		&GithubCredentials{},
 		&GiteaCredentials{},
+		&ForgejoCredentials{},
 		&Tag{},
 		&Template{},
 		&Proxy{},

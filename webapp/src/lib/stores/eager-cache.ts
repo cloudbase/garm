@@ -257,6 +257,7 @@ class EagerCacheManager {
 			websocketStore.subscribeToEntity('controller', ['update'], this.handleControllerEvent.bind(this)),
 			websocketStore.subscribeToEntity('github_credentials', ['create', 'update', 'delete'], this.handleCredentialsEvent.bind(this)),
 			websocketStore.subscribeToEntity('gitea_credentials', ['create', 'update', 'delete'], this.handleCredentialsEvent.bind(this)),
+			websocketStore.subscribeToEntity('forgejo_credentials', ['create', 'update', 'delete'], this.handleCredentialsEvent.bind(this)),
 			websocketStore.subscribeToEntity('github_endpoint', ['create', 'update', 'delete'], this.handleEndpointEvent.bind(this)),
 		];
 
@@ -327,7 +328,12 @@ class EagerCacheManager {
 			const cred = event.payload as ForgeCredentials;
 			// Derive forge_type from the WebSocket entity type if missing from payload
 			// (backend delete events may send sparse payloads without forge_type)
-			const forgeType = cred.forge_type || (event['entity-type'] === 'github_credentials' ? 'github' : 'gitea');
+			const forgeTypeFromEntity = event['entity-type'] === 'github_credentials'
+				? 'github'
+				: event['entity-type'] === 'forgejo_credentials'
+					? 'forgejo'
+					: 'gitea';
+			const forgeType = cred.forge_type || forgeTypeFromEntity;
 			const matchCred = (c: ForgeCredentials) => c.id === cred.id && c.forge_type === forgeType;
 
 			if (event.operation === 'create') {

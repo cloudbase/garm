@@ -55,7 +55,7 @@
 		createTemplateContent !== originalTemplateContent
 	);
 
-	$: canSave = createForm.name.trim().length > 0 && createTemplateContent.trim().length > 0;
+	$: canSave = createForm.name.trim().length > 0 && createTemplateContent.trim().length > 0 && !(createForm.forge_type === 'forgejo' && createForm.os_type === 'windows');
 
 	async function handleCreateTemplate() {
 		if (!canSave) return;
@@ -175,12 +175,14 @@
 		}
 	}
 
-	function getForgeTypeBadge(forgeType: string): { color: 'success' | 'error' | 'warning' | 'info' | 'gray' | 'blue' | 'green' | 'red' | 'yellow' | 'secondary', text: string } {
+	function getForgeTypeBadge(forgeType: string): { color: 'success' | 'error' | 'warning' | 'info' | 'gray' | 'blue' | 'green' | 'red' | 'yellow' | 'secondary' | 'orange', text: string } {
 		switch (forgeType) {
 			case 'github':
 				return { color: 'blue', text: 'GitHub' };
 			case 'gitea':
 				return { color: 'green', text: 'Gitea' };
+			case 'forgejo':
+				return { color: 'orange', text: 'Forgejo' };
 			default:
 				return { color: 'gray', text: forgeType || 'Unknown' };
 		}
@@ -362,6 +364,7 @@
 							>
 								<option value="github">GitHub</option>
 								<option value="gitea">Gitea</option>
+								<option value="forgejo">Forgejo</option>
 							</select>
 						</div>
 
@@ -378,6 +381,9 @@
 								<option value="linux">Linux</option>
 								<option value="windows">Windows</option>
 							</select>
+							{#if createForm.forge_type === 'forgejo' && createForm.os_type === 'windows'}
+								<p class="text-xs text-yellow-600 dark:text-yellow-400 mt-1">Windows runners are not supported for Forgejo: no runner assets are published for windows.</p>
+							{/if}
 						</div>
 					</div>
 				</form>

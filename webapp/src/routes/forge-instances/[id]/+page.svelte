@@ -285,8 +285,8 @@
 		<!-- Header -->
 		<DetailHeader
 			title={forgeInstance.endpoint?.name || 'Forge Instance'}
-			subtitle="Endpoint: {forgeInstance.endpoint?.name} • Gitea Instance"
-			forgeIcon={getForgeIcon("gitea")}
+			subtitle="Endpoint: {forgeInstance.endpoint?.name} • {forgeInstance.endpoint?.endpoint_type === 'forgejo' ? 'Forgejo' : 'Gitea'} Instance"
+			forgeIcon={getForgeIcon(forgeInstance.endpoint?.endpoint_type || 'gitea')}
 			onEdit={() => showUpdateModal = true}
 			onDelete={() => showDeleteModal = true}
 		/>

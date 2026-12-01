@@ -84,7 +84,11 @@ func (r *Runner) RestoreTemplate(ctx context.Context, param params.RestoreTempla
 	if param.RestoreAll {
 		// Restore all system templates
 		for _, os := range []commonParams.OSType{commonParams.Linux, commonParams.Windows} {
-			for _, forge := range []params.EndpointType{params.GiteaEndpointType, params.GithubEndpointType} {
+			for _, forge := range []params.EndpointType{params.GiteaEndpointType, params.GithubEndpointType, params.ForgejoEndpointType} {
+				if forge == params.ForgejoEndpointType && os == commonParams.Windows {
+					// Forgejo only publishes linux runner assets.
+					continue
+				}
 				templatesConfig = append(templatesConfig, struct {
 					OS    commonParams.OSType
 					Forge params.EndpointType

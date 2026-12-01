@@ -57,6 +57,23 @@ export function createMockGiteaRepository(overrides: Partial<Repository> = {}): 
 	});
 }
 
+export function createMockForgejoRepository(overrides: Partial<Repository> = {}): Repository {
+	return createMockRepository({
+		endpoint: {
+			name: 'forgejo.example.com',
+			endpoint_type: 'forgejo',
+			description: 'Forgejo endpoint',
+			api_base_url: 'https://forgejo.example.com/api/v1',
+			base_url: 'https://forgejo.example.com',
+			upload_base_url: undefined,
+			ca_cert_bundle: undefined,
+			created_at: '2024-01-01T00:00:00Z',
+			updated_at: '2024-01-01T00:00:00Z'
+		},
+		...overrides
+	});
+}
+
 export function createMockOrganization(overrides: Partial<Organization> = {}): Organization {
 	return {
 		id: 'org-123',
@@ -93,6 +110,23 @@ export function createMockGiteaOrganization(overrides: Partial<Organization> = {
 			description: 'Gitea endpoint',
 			api_base_url: 'https://gitea.example.com/api/v1',
 			base_url: 'https://gitea.example.com',
+			upload_base_url: undefined,
+			ca_cert_bundle: undefined,
+			created_at: '2024-01-01T00:00:00Z',
+			updated_at: '2024-01-01T00:00:00Z'
+		},
+		...overrides
+	});
+}
+
+export function createMockForgejoOrganization(overrides: Partial<Organization> = {}): Organization {
+	return createMockOrganization({
+		endpoint: {
+			name: 'forgejo.example.com',
+			endpoint_type: 'forgejo',
+			description: 'Forgejo endpoint',
+			api_base_url: 'https://forgejo.example.com/api/v1',
+			base_url: 'https://forgejo.example.com',
 			upload_base_url: undefined,
 			ca_cert_bundle: undefined,
 			created_at: '2024-01-01T00:00:00Z',
@@ -200,6 +234,18 @@ export function createMockGiteaEndpoint(overrides: Partial<ForgeEndpoint> = {}):
 	});
 }
 
+export function createMockForgejoEndpoint(overrides: Partial<ForgeEndpoint> = {}): ForgeEndpoint {
+	return createMockForgeEndpoint({
+		name: 'forgejo.example.com',
+		description: 'Forgejo endpoint',
+		endpoint_type: 'forgejo',
+		base_url: 'https://forgejo.example.com',
+		api_base_url: 'https://forgejo.example.com/api/v1',
+		upload_base_url: undefined,
+		...overrides
+	});
+}
+
 export function createMockGithubCredentials(overrides: Partial<ForgeCredentials> = {}): ForgeCredentials {
 	return createMockCredentials({
 		forge_type: 'github',
@@ -214,6 +260,15 @@ export function createMockGiteaCredentials(overrides: Partial<ForgeCredentials> 
 		forge_type: 'gitea',
 		'auth-type': 'pat',
 		endpoint: createMockGiteaEndpoint(),
+		...overrides
+	});
+}
+
+export function createMockForgejoCredentials(overrides: Partial<ForgeCredentials> = {}): ForgeCredentials {
+	return createMockCredentials({
+		forge_type: 'forgejo',
+		'auth-type': 'pat',
+		endpoint: createMockForgejoEndpoint(),
 		...overrides
 	});
 }

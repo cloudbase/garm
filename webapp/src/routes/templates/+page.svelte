@@ -149,12 +149,14 @@
 
 	// Remove handleTableAction since we're using direct edit/delete handlers now
 
-	function getForgeTypeBadge(forgeType?: string): { color: 'success' | 'error' | 'warning' | 'info' | 'gray' | 'blue' | 'green' | 'red' | 'yellow' | 'secondary', text: string } {
+	function getForgeTypeBadge(forgeType?: string): { color: 'success' | 'error' | 'warning' | 'info' | 'gray' | 'blue' | 'green' | 'red' | 'yellow' | 'secondary' | 'orange', text: string } {
 		switch (forgeType) {
 			case 'github':
 				return { color: 'blue', text: 'GitHub' };
 			case 'gitea':
 				return { color: 'green', text: 'Gitea' };
+			case 'forgejo':
+				return { color: 'orange', text: 'Forgejo' };
 			default:
 				return { color: 'gray', text: forgeType || 'Unknown' };
 		}

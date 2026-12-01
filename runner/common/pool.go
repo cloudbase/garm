@@ -52,6 +52,11 @@ type PoolManager interface {
 	// for GHES installations that have not yet upgraded to a version >= 3.10. Starting with 3.10, we use
 	// just-in-time runners, which no longer require exposing a runner registration token.
 	GithubRunnerRegistrationToken() (string, error)
+	// RegisterEntityRunner pre-registers a runner for the entity of this pool
+	// manager and returns its credentials (uuid and runner token). Used on
+	// forges that support creating runners via the REST API (Forgejo), instead
+	// of handing out a registration token to the runner instance.
+	RegisterEntityRunner(name, description string, ephemeral bool) (params.RunnerRegistration, error)
 	// HandleWorkflowJob handles a workflow job meant for a particular entity. When a webhook is fired for
 	// a repo, org or enterprise, we determine the destination of that webhook, retrieve the pool manager
 	// for it and call this function with the WorkflowJob as a parameter.

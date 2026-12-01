@@ -206,6 +206,49 @@ definitions:
                 x-go-name: WebhookSecret
         type: object
         x-go-package: github.com/cloudbase/garm/params
+    CreateForgejoCredentialsParams:
+        properties:
+            auth_type:
+                $ref: '#/definitions/ForgeAuthType'
+            description:
+                type: string
+                x-go-name: Description
+            endpoint:
+                type: string
+                x-go-name: Endpoint
+            name:
+                type: string
+                x-go-name: Name
+            pat:
+                $ref: '#/definitions/GithubPAT'
+        type: object
+        x-go-package: github.com/cloudbase/garm/params
+    CreateForgejoEndpointParams:
+        properties:
+            api_base_url:
+                type: string
+                x-go-name: APIBaseURL
+            base_url:
+                type: string
+                x-go-name: BaseURL
+            ca_cert_bundle:
+                format: byte
+                type: string
+                x-go-name: CACertBundle
+            description:
+                type: string
+                x-go-name: Description
+            name:
+                type: string
+                x-go-name: Name
+            tools_metadata_url:
+                type: string
+                x-go-name: ToolsMetadataURL
+            use_internal_tools_metadata:
+                type: boolean
+                x-go-name: UseInternalToolsMetadata
+        type: object
+        x-go-package: github.com/cloudbase/garm/params
     CreateGARMToolParams:
         properties:
             description:
@@ -2689,6 +2732,41 @@ definitions:
                 x-go-name: Tags
         type: object
         x-go-package: github.com/cloudbase/garm/params
+    UpdateForgejoCredentialsParams:
+        properties:
+            description:
+                type: string
+                x-go-name: Description
+            name:
+                type: string
+                x-go-name: Name
+            pat:
+                $ref: '#/definitions/GithubPAT'
+        type: object
+        x-go-package: github.com/cloudbase/garm/params
+    UpdateForgejoEndpointParams:
+        properties:
+            api_base_url:
+                type: string
+                x-go-name: APIBaseURL
+            base_url:
+                type: string
+                x-go-name: BaseURL
+            ca_cert_bundle:
+                format: byte
+                type: string
+                x-go-name: CACertBundle
+            description:
+                type: string
+                x-go-name: Description
+            tools_metadata_url:
+                type: string
+                x-go-name: ToolsMetadataURL
+            use_internal_tools_metadata:
+                type: boolean
+                x-go-name: UseInternalToolsMetadata
+        type: object
+        x-go-package: github.com/cloudbase/garm/params
     UpdateGiteaCredentialsParams:
         properties:
             description:
@@ -3775,6 +3853,212 @@ paths:
             tags:
                 - forge-instances
                 - hooks
+    /forgejo/credentials:
+        get:
+            operationId: ListForgejoCredentials
+            responses:
+                "200":
+                    description: Credentials
+                    schema:
+                        $ref: '#/definitions/Credentials'
+                "400":
+                    description: APIErrorResponse
+                    schema:
+                        $ref: '#/definitions/APIErrorResponse'
+            summary: List all credentials.
+            tags:
+                - credentials
+        post:
+            operationId: CreateForgejoCredentials
+            parameters:
+                - description: Parameters used when creating a Forgejo credential.
+                  in: body
+                  name: Body
+                  required: true
+                  schema:
+                    $ref: '#/definitions/CreateForgejoCredentialsParams'
+                    description: Parameters used when creating a Forgejo credential.
+                    type: object
+            responses:
+                "200":
+                    description: ForgeCredentials
+                    schema:
+                        $ref: '#/definitions/ForgeCredentials'
+                "400":
+                    description: APIErrorResponse
+                    schema:
+                        $ref: '#/definitions/APIErrorResponse'
+            summary: Create a Forgejo credential.
+            tags:
+                - credentials
+    /forgejo/credentials/{id}:
+        delete:
+            operationId: DeleteForgejoCredentials
+            parameters:
+                - description: ID of the Forgejo credential.
+                  in: path
+                  name: id
+                  required: true
+                  type: integer
+            responses:
+                default:
+                    description: APIErrorResponse
+                    schema:
+                        $ref: '#/definitions/APIErrorResponse'
+            summary: Delete a Forgejo credential.
+            tags:
+                - credentials
+        get:
+            operationId: GetForgejoCredentials
+            parameters:
+                - description: ID of the Forgejo credential.
+                  in: path
+                  name: id
+                  required: true
+                  type: integer
+            responses:
+                "200":
+                    description: ForgeCredentials
+                    schema:
+                        $ref: '#/definitions/ForgeCredentials'
+                "400":
+                    description: APIErrorResponse
+                    schema:
+                        $ref: '#/definitions/APIErrorResponse'
+            summary: Get a Forgejo credential.
+            tags:
+                - credentials
+        put:
+            operationId: UpdateForgejoCredentials
+            parameters:
+                - description: ID of the Forgejo credential.
+                  in: path
+                  name: id
+                  required: true
+                  type: integer
+                - description: Parameters used when updating a Forgejo credential.
+                  in: body
+                  name: Body
+                  required: true
+                  schema:
+                    $ref: '#/definitions/UpdateForgejoCredentialsParams'
+                    description: Parameters used when updating a Forgejo credential.
+                    type: object
+            responses:
+                "200":
+                    description: ForgeCredentials
+                    schema:
+                        $ref: '#/definitions/ForgeCredentials'
+                "400":
+                    description: APIErrorResponse
+                    schema:
+                        $ref: '#/definitions/APIErrorResponse'
+            summary: Update a Forgejo credential.
+            tags:
+                - credentials
+    /forgejo/endpoints:
+        get:
+            operationId: ListForgejoEndpoints
+            responses:
+                "200":
+                    description: ForgeEndpoints
+                    schema:
+                        $ref: '#/definitions/ForgeEndpoints'
+                default:
+                    description: APIErrorResponse
+                    schema:
+                        $ref: '#/definitions/APIErrorResponse'
+            summary: List all Forgejo Endpoints.
+            tags:
+                - endpoints
+        post:
+            operationId: CreateForgejoEndpoint
+            parameters:
+                - description: Parameters used when creating a Forgejo endpoint.
+                  in: body
+                  name: Body
+                  required: true
+                  schema:
+                    $ref: '#/definitions/CreateForgejoEndpointParams'
+                    description: Parameters used when creating a Forgejo endpoint.
+                    type: object
+            responses:
+                "200":
+                    description: ForgeEndpoint
+                    schema:
+                        $ref: '#/definitions/ForgeEndpoint'
+                default:
+                    description: APIErrorResponse
+                    schema:
+                        $ref: '#/definitions/APIErrorResponse'
+            summary: Create a Forgejo Endpoint.
+            tags:
+                - endpoints
+    /forgejo/endpoints/{name}:
+        delete:
+            operationId: DeleteForgejoEndpoint
+            parameters:
+                - description: The name of the Forgejo endpoint.
+                  in: path
+                  name: name
+                  required: true
+                  type: string
+            responses:
+                default:
+                    description: APIErrorResponse
+                    schema:
+                        $ref: '#/definitions/APIErrorResponse'
+            summary: Delete a Forgejo Endpoint.
+            tags:
+                - endpoints
+        get:
+            operationId: GetForgejoEndpoint
+            parameters:
+                - description: The name of the Forgejo endpoint.
+                  in: path
+                  name: name
+                  required: true
+                  type: string
+            responses:
+                "200":
+                    description: ForgeEndpoint
+                    schema:
+                        $ref: '#/definitions/ForgeEndpoint'
+                default:
+                    description: APIErrorResponse
+                    schema:
+                        $ref: '#/definitions/APIErrorResponse'
+            summary: Get a Forgejo Endpoint.
+            tags:
+                - endpoints
+        put:
+            operationId: UpdateForgejoEndpoint
+            parameters:
+                - description: The name of the Forgejo endpoint.
+                  in: path
+                  name: name
+                  required: true
+                  type: string
+                - description: Parameters used when updating a Forgejo endpoint.
+                  in: body
+                  name: Body
+                  required: true
+                  schema:
+                    $ref: '#/definitions/UpdateForgejoEndpointParams'
+                    description: Parameters used when updating a Forgejo endpoint.
+                    type: object
+            responses:
+                "200":
+                    description: ForgeEndpoint
+                    schema:
+                        $ref: '#/definitions/ForgeEndpoint'
+                default:
+                    description: APIErrorResponse
+                    schema:
+                        $ref: '#/definitions/APIErrorResponse'
+            summary: Update a Forgejo Endpoint.
+            tags:
+                - endpoints
     /gitea/credentials:
         get:
             operationId: ListGiteaCredentials

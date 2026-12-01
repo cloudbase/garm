@@ -49,12 +49,13 @@
 		}
 	}
 
-	// Only show Gitea endpoints
-	$: giteaEndpoints = endpoints.filter(ep => ep.endpoint_type === 'gitea');
+	// Forge instances are supported for Gitea and Forgejo endpoints
+	$: supportedEndpoints = endpoints.filter(ep => ep.endpoint_type === 'gitea' || ep.endpoint_type === 'forgejo');
+	$: selectedForgeType = (supportedEndpoints.find(ep => ep.name === endpointName)?.endpoint_type ?? '') as 'gitea' | 'forgejo' | '';
 
 	// Filter credentials by selected endpoint
 	$: filteredCredentials = credentials.filter(cred =>
-		cred.forge_type === 'gitea' &&
+		(cred.forge_type === 'gitea' || cred.forge_type === 'forgejo') &&
 		(!endpointName || cred.endpoint?.name === endpointName)
 	);
 
@@ -90,7 +91,7 @@
 				endpoint_name: endpointName,
 				credentials_name: credentialsName,
 				webhook_secret: webhookSecret,
-				forge_type: 'gitea',
+				forge_type: selectedForgeType,
 				pool_balancer_type: poolBalancerType,
 				agent_mode: agentMode
 			};
@@ -111,7 +112,7 @@
 	<div class="max-w-2xl w-full p-6">
 		<h3 class="text-lg font-medium text-gray-900 dark:text-white mb-4">Create Forge Instance</h3>
 		<p class="text-sm text-gray-600 dark:text-gray-400 mb-4">
-			Create an instance-level runner pool target for a Gitea server.
+			Create an instance-level runner pool target for a Gitea or Forgejo server.
 		</p>
 
 		{#if error}
@@ -132,8 +133,8 @@
 					<label for="fi-endpoint" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
 						Endpoint <span class="text-red-500">*</span>
 					</label>
-					{#if giteaEndpoints.length === 0}
-						<p class="text-sm text-yellow-600 dark:text-yellow-400">No Gitea endpoints configured. Please create one first.</p>
+					{#if supportedEndpoints.length === 0}
+						<p class="text-sm text-yellow-600 dark:text-yellow-400">No Gitea or Forgejo endpoints configured. Please create one first.</p>
 					{:else}
 						<select
 							id="fi-endpoint"
@@ -142,7 +143,7 @@
 							class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
 						>
 							<option value="">Select an endpoint</option>
-							{#each giteaEndpoints as ep}
+							{#each supportedEndpoints as ep}
 								<option value={ep.name}>{ep.name}</option>
 							{/each}
 						</select>
@@ -157,7 +158,7 @@
 					bind:agentMode
 					bind:webhookSecret
 					bind:autoGenerateSecret
-					forgeType="gitea"
+					forgeType={selectedForgeType}
 					credentials={filteredCredentials}
 					showCredentialsSelector={true}
 					idPrefix="fi-"

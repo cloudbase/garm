@@ -176,6 +176,10 @@ func NewAPIRouter(han *controllers.APIController, authMiddleware, initMiddleware
 	// Registration token
 	metadataRouter.Handle("/runner-registration-token/", http.HandlerFunc(han.InstanceGithubRegistrationTokenHandler)).Methods("GET", "OPTIONS")
 	metadataRouter.Handle("/runner-registration-token", http.HandlerFunc(han.InstanceGithubRegistrationTokenHandler)).Methods("GET", "OPTIONS")
+	// Runner pre-registration (REST based; used instead of the registration
+	// token flow on forges that support creating runners via their API)
+	metadataRouter.Handle("/runner-registration/", http.HandlerFunc(han.InstanceRunnerRegistrationHandler)).Methods("GET", "OPTIONS")
+	metadataRouter.Handle("/runner-registration", http.HandlerFunc(han.InstanceRunnerRegistrationHandler)).Methods("GET", "OPTIONS")
 	// JIT credential files
 	metadataRouter.Handle("/credentials/{fileName}/", http.HandlerFunc(han.JITCredentialsFileHandler)).Methods("GET", "OPTIONS")
 	metadataRouter.Handle("/credentials/{fileName}", http.HandlerFunc(han.JITCredentialsFileHandler)).Methods("GET", "OPTIONS")
@@ -640,6 +644,44 @@ func NewAPIRouter(han *controllers.APIController, authMiddleware, initMiddleware
 	// Update Gitea Credential
 	apiRouter.Handle("/gitea/credentials/{id}/", http.HandlerFunc(han.UpdateGiteaCredential)).Methods("PUT", "OPTIONS")
 	apiRouter.Handle("/gitea/credentials/{id}", http.HandlerFunc(han.UpdateGiteaCredential)).Methods("PUT", "OPTIONS")
+
+	////////////////////////
+	// Forgejo Endpoints  //
+	////////////////////////
+	// Create Forgejo Endpoint
+	apiRouter.Handle("/forgejo/endpoints/", http.HandlerFunc(han.CreateForgejoEndpoint)).Methods("POST", "OPTIONS")
+	apiRouter.Handle("/forgejo/endpoints", http.HandlerFunc(han.CreateForgejoEndpoint)).Methods("POST", "OPTIONS")
+	// List Forgejo Endpoints
+	apiRouter.Handle("/forgejo/endpoints/", http.HandlerFunc(han.ListForgejoEndpoints)).Methods("GET", "OPTIONS")
+	apiRouter.Handle("/forgejo/endpoints", http.HandlerFunc(han.ListForgejoEndpoints)).Methods("GET", "OPTIONS")
+	// Get Forgejo Endpoint
+	apiRouter.Handle("/forgejo/endpoints/{name}/", http.HandlerFunc(han.GetForgejoEndpoint)).Methods("GET", "OPTIONS")
+	apiRouter.Handle("/forgejo/endpoints/{name}", http.HandlerFunc(han.GetForgejoEndpoint)).Methods("GET", "OPTIONS")
+	// Delete Forgejo Endpoint
+	apiRouter.Handle("/forgejo/endpoints/{name}/", http.HandlerFunc(han.DeleteForgejoEndpoint)).Methods("DELETE", "OPTIONS")
+	apiRouter.Handle("/forgejo/endpoints/{name}", http.HandlerFunc(han.DeleteForgejoEndpoint)).Methods("DELETE", "OPTIONS")
+	// Update Forgejo Endpoint
+	apiRouter.Handle("/forgejo/endpoints/{name}/", http.HandlerFunc(han.UpdateForgejoEndpoint)).Methods("PUT", "OPTIONS")
+	apiRouter.Handle("/forgejo/endpoints/{name}", http.HandlerFunc(han.UpdateForgejoEndpoint)).Methods("PUT", "OPTIONS")
+
+	//////////////////////////
+	// Forgejo credentials  //
+	//////////////////////////
+	// List Forgejo Credentials
+	apiRouter.Handle("/forgejo/credentials/", http.HandlerFunc(han.ListForgejoCredentials)).Methods("GET", "OPTIONS")
+	apiRouter.Handle("/forgejo/credentials", http.HandlerFunc(han.ListForgejoCredentials)).Methods("GET", "OPTIONS")
+	// Create Forgejo Credentials
+	apiRouter.Handle("/forgejo/credentials/", http.HandlerFunc(han.CreateForgejoCredential)).Methods("POST", "OPTIONS")
+	apiRouter.Handle("/forgejo/credentials", http.HandlerFunc(han.CreateForgejoCredential)).Methods("POST", "OPTIONS")
+	// Get Forgejo Credential
+	apiRouter.Handle("/forgejo/credentials/{id}/", http.HandlerFunc(han.GetForgejoCredential)).Methods("GET", "OPTIONS")
+	apiRouter.Handle("/forgejo/credentials/{id}", http.HandlerFunc(han.GetForgejoCredential)).Methods("GET", "OPTIONS")
+	// Delete Forgejo Credential
+	apiRouter.Handle("/forgejo/credentials/{id}/", http.HandlerFunc(han.DeleteForgejoCredential)).Methods("DELETE", "OPTIONS")
+	apiRouter.Handle("/forgejo/credentials/{id}", http.HandlerFunc(han.DeleteForgejoCredential)).Methods("DELETE", "OPTIONS")
+	// Update Forgejo Credential
+	apiRouter.Handle("/forgejo/credentials/{id}/", http.HandlerFunc(han.UpdateForgejoCredential)).Methods("PUT", "OPTIONS")
+	apiRouter.Handle("/forgejo/credentials/{id}", http.HandlerFunc(han.UpdateForgejoCredential)).Methods("PUT", "OPTIONS")
 
 	///////////////
 	// Templates //

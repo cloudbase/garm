@@ -111,16 +111,17 @@ const (
 )
 
 const (
-	AutoEndpointType   EndpointType = ""
-	GithubEndpointType EndpointType = "github"
-	GiteaEndpointType  EndpointType = "gitea"
+	AutoEndpointType    EndpointType = ""
+	GithubEndpointType  EndpointType = "github"
+	GiteaEndpointType   EndpointType = "gitea"
+	ForgejoEndpointType EndpointType = "forgejo"
 )
 
 // SupportsInstancePools reports whether this forge type supports
 // instance-level (global/admin) runner pools.
 func (e EndpointType) SupportsInstancePools() bool {
 	switch e {
-	case GiteaEndpointType:
+	case GiteaEndpointType, ForgejoEndpointType:
 		return true
 	default:
 		return false
@@ -1265,6 +1266,24 @@ func (c *ControllerInfo) GetCachedAgentTool(osType, osArch string) *GARMAgentToo
 }
 
 // swagger:model GithubRateLimit
+// RunnerRegistration holds the credentials of a runner pre-registered on a
+// forge. It is the response of the forge's runner creation API (POST
+// /{level}/actions/runners on Forgejo) and carries everything a runner
+// instance needs to configure itself without the deprecated register flow.
+type RunnerRegistration struct {
+	// ID is the runner ID assigned by the forge.
+	ID int64 `json:"id"`
+	// UUID uniquely identifies the runner on the forge.
+	UUID string `json:"uuid"`
+	// Token authenticates the runner to the forge. This is the runner token,
+	// not the registration token.
+	Token string `json:"token"`
+	// Ephemeral reports whether the runner was registered as ephemeral.
+	Ephemeral bool `json:"ephemeral"`
+	// Name is the runner name this registration was created for.
+	Name string `json:"name"`
+}
+
 type GithubRateLimit struct {
 	Limit     int   `json:"limit,omitempty"`
 	Used      int   `json:"used,omitempty"`
@@ -1807,6 +1826,8 @@ func (g ForgeEntity) ForgeURL() string {
 	baseURL := strings.TrimRight(g.Credentials.BaseURL, "/")
 
 	switch g.Credentials.ForgeType {
+	case ForgejoEndpointType:
+		return g.Credentials.Endpoint.BaseURL
 	case GiteaEndpointType:
 		return g.Credentials.Endpoint.APIBaseURL
 	default:

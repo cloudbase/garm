@@ -336,6 +336,17 @@ func formatOneEndpoint(endpoint params.ForgeEndpoint) {
 		}
 		t.AppendRow([]interface{}{"Tools metadata URL", metadataURL})
 		t.AppendRow([]interface{}{"Use internal tools metadata URL", useInternal})
+	case params.ForgejoEndpointType:
+		metadataURL := appdefaults.ForgejoRunnerReleasesURL
+		if endpoint.ToolsMetadataURL != "" {
+			metadataURL = endpoint.ToolsMetadataURL
+		}
+		var useInternal bool
+		if endpoint.UseInternalToolsMetadata != nil {
+			useInternal = *endpoint.UseInternalToolsMetadata
+		}
+		t.AppendRow([]interface{}{"Tools metadata URL", metadataURL})
+		t.AppendRow([]interface{}{"Use internal tools metadata URL", useInternal})
 	case params.GithubEndpointType:
 		if endpoint.ToolsMetadataURL != "" {
 			t.AppendRow([]interface{}{"Tools metadata URL", endpoint.ToolsMetadataURL})

@@ -205,6 +205,23 @@ type GiteaCredentialsStore interface {
 	DeleteGiteaCredentials(ctx context.Context, id uint) (err error)
 }
 
+type ForgejoEndpointStore interface {
+	CreateForgejoEndpoint(ctx context.Context, param params.CreateForgejoEndpointParams) (params.ForgeEndpoint, error)
+	ListForgejoEndpoints(ctx context.Context) ([]params.ForgeEndpoint, error)
+	GetForgejoEndpoint(ctx context.Context, name string) (params.ForgeEndpoint, error)
+	UpdateForgejoEndpoint(ctx context.Context, name string, param params.UpdateForgejoEndpointParams) (params.ForgeEndpoint, error)
+	DeleteForgejoEndpoint(ctx context.Context, name string) error
+}
+
+type ForgejoCredentialsStore interface {
+	CreateForgejoCredentials(ctx context.Context, param params.CreateForgejoCredentialsParams) (params.ForgeCredentials, error)
+	ListForgejoCredentials(ctx context.Context) ([]params.ForgeCredentials, error)
+	GetForgejoCredentials(ctx context.Context, id uint, detailed bool) (params.ForgeCredentials, error)
+	GetForgejoCredentialsByName(ctx context.Context, name string, detailed bool) (params.ForgeCredentials, error)
+	UpdateForgejoCredentials(ctx context.Context, id uint, param params.UpdateForgejoCredentialsParams) (params.ForgeCredentials, error)
+	DeleteForgejoCredentials(ctx context.Context, id uint) error
+}
+
 type TemplateStore interface {
 	ListTemplates(ctx context.Context, osType *commonParams.OSType, forgeType *params.EndpointType, partialName *string) ([]params.Template, error)
 	CreateTemplate(ctx context.Context, param params.CreateTemplateParams) (template params.Template, err error)
@@ -253,6 +270,8 @@ type Store interface {
 	ScaleSetInstanceStore
 	GiteaEndpointStore
 	GiteaCredentialsStore
+	ForgejoEndpointStore
+	ForgejoCredentialsStore
 	TemplateStore
 	ProxyStore
 	FileObjectStore

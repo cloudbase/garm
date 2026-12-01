@@ -274,7 +274,7 @@ import { EntityCell, EndpointCell, StatusCell, ActionsCell, GenericCell } from '
 	<!-- Header -->
 	<PageHeader
 		title="Organizations"
-		description="Manage GitHub and Gitea organizations"
+		description="Manage GitHub, Gitea and Forgejo organizations"
 		actionLabel="Add Organization"
 		on:action={openCreateModal}
 	/>

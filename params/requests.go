@@ -69,7 +69,7 @@ func (c *CreateRepoParams) Validate() error {
 	}
 
 	switch c.ForgeType {
-	case GithubEndpointType, GiteaEndpointType, AutoEndpointType:
+	case GithubEndpointType, GiteaEndpointType, ForgejoEndpointType, AutoEndpointType:
 		break
 	default:
 		return runnerErrors.NewBadRequestError("invalid forge type")
@@ -107,7 +107,7 @@ func (c *CreateOrgParams) Validate() error {
 	}
 
 	switch c.ForgeType {
-	case GithubEndpointType, GiteaEndpointType, AutoEndpointType:
+	case GithubEndpointType, GiteaEndpointType, ForgejoEndpointType, AutoEndpointType:
 		break
 	default:
 		return runnerErrors.NewBadRequestError("invalid forge type")
@@ -997,6 +997,171 @@ func (u UpdateGiteaCredentialsParams) Validate() error {
 	return nil
 }
 
+// CreateForgejoEndpointParams holds the parameters used to create a new
+// Forgejo endpoint. The fields intentionally mirror
+// CreateGiteaEndpointParams; the types are kept separate because the two
+// forges evolve independently.
+
+// swagger:model CreateForgejoEndpointParams
+type CreateForgejoEndpointParams struct {
+	Name        string `json:"name,omitempty"`
+	Description string `json:"description,omitempty"`
+	APIBaseURL  string `json:"api_base_url,omitempty"`
+	BaseURL     string `json:"base_url,omitempty"`
+	// swagger:strfmt byte
+	CACertBundle             []byte `json:"ca_cert_bundle,omitempty"`
+	ToolsMetadataURL         string `json:"tools_metadata_url,omitempty"`
+	UseInternalToolsMetadata *bool  `json:"use_internal_tools_metadata,omitempty"`
+}
+
+func (c CreateForgejoEndpointParams) Validate() error {
+	if c.APIBaseURL == "" {
+		return runnerErrors.NewBadRequestError("missing api_base_url")
+	}
+
+	parsed, err := url.Parse(c.APIBaseURL)
+	if err != nil || parsed.Scheme == "" || parsed.Host == "" {
+		return runnerErrors.NewBadRequestError("invalid api_base_url")
+	}
+	switch parsed.Scheme {
+	case httpsScheme, httpScheme:
+	default:
+		return runnerErrors.NewBadRequestError("invalid api_base_url")
+	}
+
+	if c.BaseURL == "" {
+		return runnerErrors.NewBadRequestError("missing base_url")
+	}
+
+	parsed, err = url.Parse(c.BaseURL)
+	if err != nil || parsed.Scheme == "" || parsed.Host == "" {
+		return runnerErrors.NewBadRequestError("invalid base_url")
+	}
+
+	switch parsed.Scheme {
+	case httpsScheme, httpScheme:
+	default:
+		return runnerErrors.NewBadRequestError("invalid base_url")
+	}
+
+	if err := validateToolsMetadataURL(c.ToolsMetadataURL); err != nil {
+		return err
+	}
+
+	if c.CACertBundle != nil {
+		block, _ := pem.Decode(c.CACertBundle)
+		if block == nil {
+			return runnerErrors.NewBadRequestError("invalid ca_cert_bundle")
+		}
+		if _, err := x509.ParseCertificates(block.Bytes); err != nil {
+			return runnerErrors.NewBadRequestError("invalid ca_cert_bundle")
+		}
+	}
+
+	return nil
+}
+
+// swagger:model UpdateForgejoEndpointParams
+type UpdateForgejoEndpointParams struct {
+	Description *string `json:"description,omitempty"`
+	APIBaseURL  *string `json:"api_base_url,omitempty"`
+	BaseURL     *string `json:"base_url,omitempty"`
+	// swagger:strfmt byte
+	CACertBundle             []byte `json:"ca_cert_bundle,omitempty"`
+	ToolsMetadataURL         string `json:"tools_metadata_url,omitempty"`
+	UseInternalToolsMetadata *bool  `json:"use_internal_tools_metadata,omitempty"`
+}
+
+func (u UpdateForgejoEndpointParams) Validate() error {
+	if u.APIBaseURL != nil {
+		parsed, err := url.Parse(*u.APIBaseURL)
+		if err != nil || parsed.Scheme == "" || parsed.Host == "" {
+			return runnerErrors.NewBadRequestError("invalid api_base_url")
+		}
+		switch parsed.Scheme {
+		case httpsScheme, httpScheme:
+		default:
+			return runnerErrors.NewBadRequestError("invalid api_base_url")
+		}
+	}
+
+	if u.BaseURL != nil {
+		parsed, err := url.Parse(*u.BaseURL)
+		if err != nil || parsed.Scheme == "" || parsed.Host == "" {
+			return runnerErrors.NewBadRequestError("invalid base_url")
+		}
+		switch parsed.Scheme {
+		case httpsScheme, httpScheme:
+		default:
+			return runnerErrors.NewBadRequestError("invalid base_url")
+		}
+	}
+
+	if u.CACertBundle != nil {
+		block, _ := pem.Decode(u.CACertBundle)
+		if block == nil {
+			return runnerErrors.NewBadRequestError("invalid ca_cert_bundle")
+		}
+		if _, err := x509.ParseCertificates(block.Bytes); err != nil {
+			return runnerErrors.NewBadRequestError("invalid ca_cert_bundle")
+		}
+	}
+
+	if err := validateToolsMetadataURL(u.ToolsMetadataURL); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+// swagger:model CreateForgejoCredentialsParams
+type CreateForgejoCredentialsParams struct {
+	Name        string        `json:"name,omitempty"`
+	Description string        `json:"description,omitempty"`
+	Endpoint    string        `json:"endpoint,omitempty"`
+	AuthType    ForgeAuthType `json:"auth_type,omitempty"`
+	PAT         GithubPAT     `json:"pat,omitempty"`
+}
+
+func (c CreateForgejoCredentialsParams) Validate() error {
+	if c.Name == "" {
+		return runnerErrors.NewBadRequestError("missing name")
+	}
+
+	if c.Endpoint == "" {
+		return runnerErrors.NewBadRequestError("missing endpoint")
+	}
+
+	switch c.AuthType {
+	case ForgeAuthTypePAT:
+	default:
+		return runnerErrors.NewBadRequestError("invalid auth_type: %s", c.AuthType)
+	}
+
+	if c.PAT.OAuth2Token == "" {
+		return runnerErrors.NewBadRequestError("missing oauth2_token")
+	}
+
+	return nil
+}
+
+// swagger:model UpdateForgejoCredentialsParams
+type UpdateForgejoCredentialsParams struct {
+	Name        *string    `json:"name,omitempty"`
+	Description *string    `json:"description,omitempty"`
+	PAT         *GithubPAT `json:"pat,omitempty"`
+}
+
+func (u UpdateForgejoCredentialsParams) Validate() error {
+	if u.PAT != nil {
+		if u.PAT.OAuth2Token == "" {
+			return runnerErrors.NewBadRequestError("missing oauth2_token")
+		}
+	}
+
+	return nil
+}
+
 // swagger:model CreateTemplateParams
 type CreateTemplateParams struct {
 	Name        string `json:"name"`
@@ -1024,7 +1189,7 @@ func (c *CreateTemplateParams) Validate() error {
 	}
 
 	switch c.ForgeType {
-	case GithubEndpointType, GiteaEndpointType:
+	case GithubEndpointType, GiteaEndpointType, ForgejoEndpointType:
 	default:
 		return fmt.Errorf("invalid forge type: %q", c.ForgeType)
 	}

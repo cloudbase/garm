@@ -285,6 +285,92 @@ export interface CreateForgeInstanceParams {
 /**
  * 
  * @export
+ * @interface CreateForgejoCredentialsParams
+ */
+export interface CreateForgejoCredentialsParams {
+    /**
+     * 
+     * @type {string}
+     * @memberof CreateForgejoCredentialsParams
+     */
+    'auth_type'?: string;
+    /**
+     * 
+     * @type {string}
+     * @memberof CreateForgejoCredentialsParams
+     */
+    'description'?: string;
+    /**
+     * 
+     * @type {string}
+     * @memberof CreateForgejoCredentialsParams
+     */
+    'endpoint'?: string;
+    /**
+     * 
+     * @type {string}
+     * @memberof CreateForgejoCredentialsParams
+     */
+    'name'?: string;
+    /**
+     * 
+     * @type {GithubPAT}
+     * @memberof CreateForgejoCredentialsParams
+     */
+    'pat'?: GithubPAT;
+}
+/**
+ * 
+ * @export
+ * @interface CreateForgejoEndpointParams
+ */
+export interface CreateForgejoEndpointParams {
+    /**
+     * 
+     * @type {string}
+     * @memberof CreateForgejoEndpointParams
+     */
+    'api_base_url'?: string;
+    /**
+     * 
+     * @type {string}
+     * @memberof CreateForgejoEndpointParams
+     */
+    'base_url'?: string;
+    /**
+     * 
+     * @type {string}
+     * @memberof CreateForgejoEndpointParams
+     */
+    'ca_cert_bundle'?: string;
+    /**
+     * 
+     * @type {string}
+     * @memberof CreateForgejoEndpointParams
+     */
+    'description'?: string;
+    /**
+     * 
+     * @type {string}
+     * @memberof CreateForgejoEndpointParams
+     */
+    'name'?: string;
+    /**
+     * 
+     * @type {string}
+     * @memberof CreateForgejoEndpointParams
+     */
+    'tools_metadata_url'?: string;
+    /**
+     * 
+     * @type {boolean}
+     * @memberof CreateForgejoEndpointParams
+     */
+    'use_internal_tools_metadata'?: boolean;
+}
+/**
+ * 
+ * @export
  * @interface CreateGARMToolParams
  */
 export interface CreateGARMToolParams {
@@ -4033,6 +4119,74 @@ export interface UpdateFileObjectParams {
 /**
  * 
  * @export
+ * @interface UpdateForgejoCredentialsParams
+ */
+export interface UpdateForgejoCredentialsParams {
+    /**
+     * 
+     * @type {string}
+     * @memberof UpdateForgejoCredentialsParams
+     */
+    'description'?: string;
+    /**
+     * 
+     * @type {string}
+     * @memberof UpdateForgejoCredentialsParams
+     */
+    'name'?: string;
+    /**
+     * 
+     * @type {GithubPAT}
+     * @memberof UpdateForgejoCredentialsParams
+     */
+    'pat'?: GithubPAT;
+}
+/**
+ * 
+ * @export
+ * @interface UpdateForgejoEndpointParams
+ */
+export interface UpdateForgejoEndpointParams {
+    /**
+     * 
+     * @type {string}
+     * @memberof UpdateForgejoEndpointParams
+     */
+    'api_base_url'?: string;
+    /**
+     * 
+     * @type {string}
+     * @memberof UpdateForgejoEndpointParams
+     */
+    'base_url'?: string;
+    /**
+     * 
+     * @type {string}
+     * @memberof UpdateForgejoEndpointParams
+     */
+    'ca_cert_bundle'?: string;
+    /**
+     * 
+     * @type {string}
+     * @memberof UpdateForgejoEndpointParams
+     */
+    'description'?: string;
+    /**
+     * 
+     * @type {string}
+     * @memberof UpdateForgejoEndpointParams
+     */
+    'tools_metadata_url'?: string;
+    /**
+     * 
+     * @type {boolean}
+     * @memberof UpdateForgejoEndpointParams
+     */
+    'use_internal_tools_metadata'?: boolean;
+}
+/**
+ * 
+ * @export
  * @interface UpdateGiteaCredentialsParams
  */
 export interface UpdateGiteaCredentialsParams {
@@ -4861,6 +5015,45 @@ export const CredentialsApiAxiosParamCreator = function (configuration?: Configu
         },
         /**
          * 
+         * @summary Create a Forgejo credential.
+         * @param {CreateForgejoCredentialsParams} body Parameters used when creating a Forgejo credential.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        createForgejoCredentials: async (body: CreateForgejoCredentialsParams, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'body' is not null or undefined
+            assertParamExists('createForgejoCredentials', 'body', body)
+            const localVarPath = `/forgejo/credentials`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication Bearer required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(body, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
          * @summary Create a Gitea credential.
          * @param {CreateGiteaCredentialsParams} body Parameters used when creating a Gitea credential.
          * @param {*} [options] Override http request option.
@@ -4909,6 +5102,43 @@ export const CredentialsApiAxiosParamCreator = function (configuration?: Configu
             // verify required parameter 'id' is not null or undefined
             assertParamExists('deleteCredentials', 'id', id)
             const localVarPath = `/github/credentials/{id}`
+                .replace(`{${"id"}}`, encodeURIComponent(String(id)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'DELETE', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication Bearer required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
+         * @summary Delete a Forgejo credential.
+         * @param {number} id ID of the Forgejo credential.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        deleteForgejoCredentials: async (id: number, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'id' is not null or undefined
+            assertParamExists('deleteForgejoCredentials', 'id', id)
+            const localVarPath = `/forgejo/credentials/{id}`
                 .replace(`{${"id"}}`, encodeURIComponent(String(id)));
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -5011,6 +5241,43 @@ export const CredentialsApiAxiosParamCreator = function (configuration?: Configu
         },
         /**
          * 
+         * @summary Get a Forgejo credential.
+         * @param {number} id ID of the Forgejo credential.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        getForgejoCredentials: async (id: number, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'id' is not null or undefined
+            assertParamExists('getForgejoCredentials', 'id', id)
+            const localVarPath = `/forgejo/credentials/{id}`
+                .replace(`{${"id"}}`, encodeURIComponent(String(id)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication Bearer required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
          * @summary Get a Gitea credential.
          * @param {number} id ID of the Gitea credential.
          * @param {*} [options] Override http request option.
@@ -5054,6 +5321,39 @@ export const CredentialsApiAxiosParamCreator = function (configuration?: Configu
          */
         listCredentials: async (options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             const localVarPath = `/github/credentials`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication Bearer required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
+         * @summary List all credentials.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        listForgejoCredentials: async (options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            const localVarPath = `/forgejo/credentials`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
             let baseOptions;
@@ -5157,6 +5457,49 @@ export const CredentialsApiAxiosParamCreator = function (configuration?: Configu
         },
         /**
          * 
+         * @summary Update a Forgejo credential.
+         * @param {number} id ID of the Forgejo credential.
+         * @param {UpdateForgejoCredentialsParams} body Parameters used when updating a Forgejo credential.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        updateForgejoCredentials: async (id: number, body: UpdateForgejoCredentialsParams, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'id' is not null or undefined
+            assertParamExists('updateForgejoCredentials', 'id', id)
+            // verify required parameter 'body' is not null or undefined
+            assertParamExists('updateForgejoCredentials', 'body', body)
+            const localVarPath = `/forgejo/credentials/{id}`
+                .replace(`{${"id"}}`, encodeURIComponent(String(id)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'PUT', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication Bearer required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(body, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
          * @summary Update a Gitea credential.
          * @param {number} id ID of the Gitea credential.
          * @param {UpdateGiteaCredentialsParams} body Parameters used when updating a Gitea credential.
@@ -5223,6 +5566,19 @@ export const CredentialsApiFp = function(configuration?: Configuration) {
         },
         /**
          * 
+         * @summary Create a Forgejo credential.
+         * @param {CreateForgejoCredentialsParams} body Parameters used when creating a Forgejo credential.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async createForgejoCredentials(body: CreateForgejoCredentialsParams, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ForgeCredentials>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.createForgejoCredentials(body, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['CredentialsApi.createForgejoCredentials']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
          * @summary Create a Gitea credential.
          * @param {CreateGiteaCredentialsParams} body Parameters used when creating a Gitea credential.
          * @param {*} [options] Override http request option.
@@ -5249,6 +5605,19 @@ export const CredentialsApiFp = function(configuration?: Configuration) {
         },
         /**
          * 
+         * @summary Delete a Forgejo credential.
+         * @param {number} id ID of the Forgejo credential.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async deleteForgejoCredentials(id: number, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<APIErrorResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.deleteForgejoCredentials(id, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['CredentialsApi.deleteForgejoCredentials']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
          * @summary Delete a Gitea credential.
          * @param {number} id ID of the Gitea credential.
          * @param {*} [options] Override http request option.
@@ -5271,6 +5640,19 @@ export const CredentialsApiFp = function(configuration?: Configuration) {
             const localVarAxiosArgs = await localVarAxiosParamCreator.getCredentials(id, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['CredentialsApi.getCredentials']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary Get a Forgejo credential.
+         * @param {number} id ID of the Forgejo credential.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async getForgejoCredentials(id: number, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ForgeCredentials>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.getForgejoCredentials(id, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['CredentialsApi.getForgejoCredentials']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
@@ -5304,6 +5686,18 @@ export const CredentialsApiFp = function(configuration?: Configuration) {
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
+        async listForgejoCredentials(options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Array<ForgeCredentials>>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.listForgejoCredentials(options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['CredentialsApi.listForgejoCredentials']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary List all credentials.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
         async listGiteaCredentials(options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Array<ForgeCredentials>>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.listGiteaCredentials(options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
@@ -5322,6 +5716,20 @@ export const CredentialsApiFp = function(configuration?: Configuration) {
             const localVarAxiosArgs = await localVarAxiosParamCreator.updateCredentials(id, body, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['CredentialsApi.updateCredentials']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary Update a Forgejo credential.
+         * @param {number} id ID of the Forgejo credential.
+         * @param {UpdateForgejoCredentialsParams} body Parameters used when updating a Forgejo credential.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async updateForgejoCredentials(id: number, body: UpdateForgejoCredentialsParams, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ForgeCredentials>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.updateForgejoCredentials(id, body, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['CredentialsApi.updateForgejoCredentials']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
@@ -5360,6 +5768,16 @@ export const CredentialsApiFactory = function (configuration?: Configuration, ba
         },
         /**
          * 
+         * @summary Create a Forgejo credential.
+         * @param {CreateForgejoCredentialsParams} body Parameters used when creating a Forgejo credential.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        createForgejoCredentials(body: CreateForgejoCredentialsParams, options?: RawAxiosRequestConfig): AxiosPromise<ForgeCredentials> {
+            return localVarFp.createForgejoCredentials(body, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
          * @summary Create a Gitea credential.
          * @param {CreateGiteaCredentialsParams} body Parameters used when creating a Gitea credential.
          * @param {*} [options] Override http request option.
@@ -5380,6 +5798,16 @@ export const CredentialsApiFactory = function (configuration?: Configuration, ba
         },
         /**
          * 
+         * @summary Delete a Forgejo credential.
+         * @param {number} id ID of the Forgejo credential.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        deleteForgejoCredentials(id: number, options?: RawAxiosRequestConfig): AxiosPromise<APIErrorResponse> {
+            return localVarFp.deleteForgejoCredentials(id, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
          * @summary Delete a Gitea credential.
          * @param {number} id ID of the Gitea credential.
          * @param {*} [options] Override http request option.
@@ -5397,6 +5825,16 @@ export const CredentialsApiFactory = function (configuration?: Configuration, ba
          */
         getCredentials(id: number, options?: RawAxiosRequestConfig): AxiosPromise<ForgeCredentials> {
             return localVarFp.getCredentials(id, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary Get a Forgejo credential.
+         * @param {number} id ID of the Forgejo credential.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        getForgejoCredentials(id: number, options?: RawAxiosRequestConfig): AxiosPromise<ForgeCredentials> {
+            return localVarFp.getForgejoCredentials(id, options).then((request) => request(axios, basePath));
         },
         /**
          * 
@@ -5423,6 +5861,15 @@ export const CredentialsApiFactory = function (configuration?: Configuration, ba
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
+        listForgejoCredentials(options?: RawAxiosRequestConfig): AxiosPromise<Array<ForgeCredentials>> {
+            return localVarFp.listForgejoCredentials(options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary List all credentials.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
         listGiteaCredentials(options?: RawAxiosRequestConfig): AxiosPromise<Array<ForgeCredentials>> {
             return localVarFp.listGiteaCredentials(options).then((request) => request(axios, basePath));
         },
@@ -5436,6 +5883,17 @@ export const CredentialsApiFactory = function (configuration?: Configuration, ba
          */
         updateCredentials(id: number, body: UpdateGithubCredentialsParams, options?: RawAxiosRequestConfig): AxiosPromise<ForgeCredentials> {
             return localVarFp.updateCredentials(id, body, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary Update a Forgejo credential.
+         * @param {number} id ID of the Forgejo credential.
+         * @param {UpdateForgejoCredentialsParams} body Parameters used when updating a Forgejo credential.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        updateForgejoCredentials(id: number, body: UpdateForgejoCredentialsParams, options?: RawAxiosRequestConfig): AxiosPromise<ForgeCredentials> {
+            return localVarFp.updateForgejoCredentials(id, body, options).then((request) => request(axios, basePath));
         },
         /**
          * 
@@ -5472,6 +5930,18 @@ export class CredentialsApi extends BaseAPI {
 
     /**
      * 
+     * @summary Create a Forgejo credential.
+     * @param {CreateForgejoCredentialsParams} body Parameters used when creating a Forgejo credential.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof CredentialsApi
+     */
+    public createForgejoCredentials(body: CreateForgejoCredentialsParams, options?: RawAxiosRequestConfig) {
+        return CredentialsApiFp(this.configuration).createForgejoCredentials(body, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
      * @summary Create a Gitea credential.
      * @param {CreateGiteaCredentialsParams} body Parameters used when creating a Gitea credential.
      * @param {*} [options] Override http request option.
@@ -5496,6 +5966,18 @@ export class CredentialsApi extends BaseAPI {
 
     /**
      * 
+     * @summary Delete a Forgejo credential.
+     * @param {number} id ID of the Forgejo credential.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof CredentialsApi
+     */
+    public deleteForgejoCredentials(id: number, options?: RawAxiosRequestConfig) {
+        return CredentialsApiFp(this.configuration).deleteForgejoCredentials(id, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
      * @summary Delete a Gitea credential.
      * @param {number} id ID of the Gitea credential.
      * @param {*} [options] Override http request option.
@@ -5516,6 +5998,18 @@ export class CredentialsApi extends BaseAPI {
      */
     public getCredentials(id: number, options?: RawAxiosRequestConfig) {
         return CredentialsApiFp(this.configuration).getCredentials(id, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Get a Forgejo credential.
+     * @param {number} id ID of the Forgejo credential.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof CredentialsApi
+     */
+    public getForgejoCredentials(id: number, options?: RawAxiosRequestConfig) {
+        return CredentialsApiFp(this.configuration).getForgejoCredentials(id, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -5548,6 +6042,17 @@ export class CredentialsApi extends BaseAPI {
      * @throws {RequiredError}
      * @memberof CredentialsApi
      */
+    public listForgejoCredentials(options?: RawAxiosRequestConfig) {
+        return CredentialsApiFp(this.configuration).listForgejoCredentials(options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary List all credentials.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof CredentialsApi
+     */
     public listGiteaCredentials(options?: RawAxiosRequestConfig) {
         return CredentialsApiFp(this.configuration).listGiteaCredentials(options).then((request) => request(this.axios, this.basePath));
     }
@@ -5563,6 +6068,19 @@ export class CredentialsApi extends BaseAPI {
      */
     public updateCredentials(id: number, body: UpdateGithubCredentialsParams, options?: RawAxiosRequestConfig) {
         return CredentialsApiFp(this.configuration).updateCredentials(id, body, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Update a Forgejo credential.
+     * @param {number} id ID of the Forgejo credential.
+     * @param {UpdateForgejoCredentialsParams} body Parameters used when updating a Forgejo credential.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof CredentialsApi
+     */
+    public updateForgejoCredentials(id: number, body: UpdateForgejoCredentialsParams, options?: RawAxiosRequestConfig) {
+        return CredentialsApiFp(this.configuration).updateForgejoCredentials(id, body, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -5587,6 +6105,45 @@ export class CredentialsApi extends BaseAPI {
  */
 export const EndpointsApiAxiosParamCreator = function (configuration?: Configuration) {
     return {
+        /**
+         * 
+         * @summary Create a Forgejo Endpoint.
+         * @param {CreateForgejoEndpointParams} body Parameters used when creating a Forgejo endpoint.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        createForgejoEndpoint: async (body: CreateForgejoEndpointParams, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'body' is not null or undefined
+            assertParamExists('createForgejoEndpoint', 'body', body)
+            const localVarPath = `/forgejo/endpoints`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication Bearer required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(body, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
         /**
          * 
          * @summary Create a Gitea Endpoint.
@@ -5667,6 +6224,43 @@ export const EndpointsApiAxiosParamCreator = function (configuration?: Configura
         },
         /**
          * 
+         * @summary Delete a Forgejo Endpoint.
+         * @param {string} name The name of the Forgejo endpoint.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        deleteForgejoEndpoint: async (name: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'name' is not null or undefined
+            assertParamExists('deleteForgejoEndpoint', 'name', name)
+            const localVarPath = `/forgejo/endpoints/{name}`
+                .replace(`{${"name"}}`, encodeURIComponent(String(name)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'DELETE', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication Bearer required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
          * @summary Delete a Gitea Endpoint.
          * @param {string} name The name of the Gitea endpoint.
          * @param {*} [options] Override http request option.
@@ -5722,6 +6316,43 @@ export const EndpointsApiAxiosParamCreator = function (configuration?: Configura
             }
 
             const localVarRequestOptions = { method: 'DELETE', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication Bearer required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
+         * @summary Get a Forgejo Endpoint.
+         * @param {string} name The name of the Forgejo endpoint.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        getForgejoEndpoint: async (name: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'name' is not null or undefined
+            assertParamExists('getForgejoEndpoint', 'name', name)
+            const localVarPath = `/forgejo/endpoints/{name}`
+                .replace(`{${"name"}}`, encodeURIComponent(String(name)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
 
@@ -5815,6 +6446,39 @@ export const EndpointsApiAxiosParamCreator = function (configuration?: Configura
         },
         /**
          * 
+         * @summary List all Forgejo Endpoints.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        listForgejoEndpoints: async (options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            const localVarPath = `/forgejo/endpoints`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication Bearer required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
          * @summary List all Gitea Endpoints.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
@@ -5873,6 +6537,49 @@ export const EndpointsApiAxiosParamCreator = function (configuration?: Configura
             setSearchParams(localVarUrlObj, localVarQueryParameter);
             let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
             localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
+         * @summary Update a Forgejo Endpoint.
+         * @param {string} name The name of the Forgejo endpoint.
+         * @param {UpdateForgejoEndpointParams} body Parameters used when updating a Forgejo endpoint.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        updateForgejoEndpoint: async (name: string, body: UpdateForgejoEndpointParams, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'name' is not null or undefined
+            assertParamExists('updateForgejoEndpoint', 'name', name)
+            // verify required parameter 'body' is not null or undefined
+            assertParamExists('updateForgejoEndpoint', 'body', body)
+            const localVarPath = `/forgejo/endpoints/{name}`
+                .replace(`{${"name"}}`, encodeURIComponent(String(name)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'PUT', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication Bearer required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(body, localVarRequestOptions, configuration)
 
             return {
                 url: toPathString(localVarUrlObj),
@@ -5977,6 +6684,19 @@ export const EndpointsApiFp = function(configuration?: Configuration) {
     return {
         /**
          * 
+         * @summary Create a Forgejo Endpoint.
+         * @param {CreateForgejoEndpointParams} body Parameters used when creating a Forgejo endpoint.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async createForgejoEndpoint(body: CreateForgejoEndpointParams, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ForgeEndpoint>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.createForgejoEndpoint(body, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['EndpointsApi.createForgejoEndpoint']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
          * @summary Create a Gitea Endpoint.
          * @param {CreateGiteaEndpointParams} body Parameters used when creating a Gitea endpoint.
          * @param {*} [options] Override http request option.
@@ -5999,6 +6719,19 @@ export const EndpointsApiFp = function(configuration?: Configuration) {
             const localVarAxiosArgs = await localVarAxiosParamCreator.createGithubEndpoint(body, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['EndpointsApi.createGithubEndpoint']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary Delete a Forgejo Endpoint.
+         * @param {string} name The name of the Forgejo endpoint.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async deleteForgejoEndpoint(name: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<APIErrorResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.deleteForgejoEndpoint(name, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['EndpointsApi.deleteForgejoEndpoint']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
@@ -6029,6 +6762,19 @@ export const EndpointsApiFp = function(configuration?: Configuration) {
         },
         /**
          * 
+         * @summary Get a Forgejo Endpoint.
+         * @param {string} name The name of the Forgejo endpoint.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async getForgejoEndpoint(name: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ForgeEndpoint>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.getForgejoEndpoint(name, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['EndpointsApi.getForgejoEndpoint']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
          * @summary Get a Gitea Endpoint.
          * @param {string} name The name of the Gitea endpoint.
          * @param {*} [options] Override http request option.
@@ -6055,6 +6801,18 @@ export const EndpointsApiFp = function(configuration?: Configuration) {
         },
         /**
          * 
+         * @summary List all Forgejo Endpoints.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async listForgejoEndpoints(options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Array<ForgeEndpoint>>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.listForgejoEndpoints(options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['EndpointsApi.listForgejoEndpoints']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
          * @summary List all Gitea Endpoints.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
@@ -6075,6 +6833,20 @@ export const EndpointsApiFp = function(configuration?: Configuration) {
             const localVarAxiosArgs = await localVarAxiosParamCreator.listGithubEndpoints(options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['EndpointsApi.listGithubEndpoints']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary Update a Forgejo Endpoint.
+         * @param {string} name The name of the Forgejo endpoint.
+         * @param {UpdateForgejoEndpointParams} body Parameters used when updating a Forgejo endpoint.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async updateForgejoEndpoint(name: string, body: UpdateForgejoEndpointParams, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ForgeEndpoint>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.updateForgejoEndpoint(name, body, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['EndpointsApi.updateForgejoEndpoint']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
@@ -6117,6 +6889,16 @@ export const EndpointsApiFactory = function (configuration?: Configuration, base
     return {
         /**
          * 
+         * @summary Create a Forgejo Endpoint.
+         * @param {CreateForgejoEndpointParams} body Parameters used when creating a Forgejo endpoint.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        createForgejoEndpoint(body: CreateForgejoEndpointParams, options?: RawAxiosRequestConfig): AxiosPromise<ForgeEndpoint> {
+            return localVarFp.createForgejoEndpoint(body, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
          * @summary Create a Gitea Endpoint.
          * @param {CreateGiteaEndpointParams} body Parameters used when creating a Gitea endpoint.
          * @param {*} [options] Override http request option.
@@ -6134,6 +6916,16 @@ export const EndpointsApiFactory = function (configuration?: Configuration, base
          */
         createGithubEndpoint(body: CreateGithubEndpointParams, options?: RawAxiosRequestConfig): AxiosPromise<ForgeEndpoint> {
             return localVarFp.createGithubEndpoint(body, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary Delete a Forgejo Endpoint.
+         * @param {string} name The name of the Forgejo endpoint.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        deleteForgejoEndpoint(name: string, options?: RawAxiosRequestConfig): AxiosPromise<APIErrorResponse> {
+            return localVarFp.deleteForgejoEndpoint(name, options).then((request) => request(axios, basePath));
         },
         /**
          * 
@@ -6157,6 +6949,16 @@ export const EndpointsApiFactory = function (configuration?: Configuration, base
         },
         /**
          * 
+         * @summary Get a Forgejo Endpoint.
+         * @param {string} name The name of the Forgejo endpoint.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        getForgejoEndpoint(name: string, options?: RawAxiosRequestConfig): AxiosPromise<ForgeEndpoint> {
+            return localVarFp.getForgejoEndpoint(name, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
          * @summary Get a Gitea Endpoint.
          * @param {string} name The name of the Gitea endpoint.
          * @param {*} [options] Override http request option.
@@ -6177,6 +6979,15 @@ export const EndpointsApiFactory = function (configuration?: Configuration, base
         },
         /**
          * 
+         * @summary List all Forgejo Endpoints.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        listForgejoEndpoints(options?: RawAxiosRequestConfig): AxiosPromise<Array<ForgeEndpoint>> {
+            return localVarFp.listForgejoEndpoints(options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
          * @summary List all Gitea Endpoints.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
@@ -6192,6 +7003,17 @@ export const EndpointsApiFactory = function (configuration?: Configuration, base
          */
         listGithubEndpoints(options?: RawAxiosRequestConfig): AxiosPromise<Array<ForgeEndpoint>> {
             return localVarFp.listGithubEndpoints(options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary Update a Forgejo Endpoint.
+         * @param {string} name The name of the Forgejo endpoint.
+         * @param {UpdateForgejoEndpointParams} body Parameters used when updating a Forgejo endpoint.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        updateForgejoEndpoint(name: string, body: UpdateForgejoEndpointParams, options?: RawAxiosRequestConfig): AxiosPromise<ForgeEndpoint> {
+            return localVarFp.updateForgejoEndpoint(name, body, options).then((request) => request(axios, basePath));
         },
         /**
          * 
@@ -6227,6 +7049,18 @@ export const EndpointsApiFactory = function (configuration?: Configuration, base
 export class EndpointsApi extends BaseAPI {
     /**
      * 
+     * @summary Create a Forgejo Endpoint.
+     * @param {CreateForgejoEndpointParams} body Parameters used when creating a Forgejo endpoint.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof EndpointsApi
+     */
+    public createForgejoEndpoint(body: CreateForgejoEndpointParams, options?: RawAxiosRequestConfig) {
+        return EndpointsApiFp(this.configuration).createForgejoEndpoint(body, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
      * @summary Create a Gitea Endpoint.
      * @param {CreateGiteaEndpointParams} body Parameters used when creating a Gitea endpoint.
      * @param {*} [options] Override http request option.
@@ -6247,6 +7081,18 @@ export class EndpointsApi extends BaseAPI {
      */
     public createGithubEndpoint(body: CreateGithubEndpointParams, options?: RawAxiosRequestConfig) {
         return EndpointsApiFp(this.configuration).createGithubEndpoint(body, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Delete a Forgejo Endpoint.
+     * @param {string} name The name of the Forgejo endpoint.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof EndpointsApi
+     */
+    public deleteForgejoEndpoint(name: string, options?: RawAxiosRequestConfig) {
+        return EndpointsApiFp(this.configuration).deleteForgejoEndpoint(name, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -6275,6 +7121,18 @@ export class EndpointsApi extends BaseAPI {
 
     /**
      * 
+     * @summary Get a Forgejo Endpoint.
+     * @param {string} name The name of the Forgejo endpoint.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof EndpointsApi
+     */
+    public getForgejoEndpoint(name: string, options?: RawAxiosRequestConfig) {
+        return EndpointsApiFp(this.configuration).getForgejoEndpoint(name, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
      * @summary Get a Gitea Endpoint.
      * @param {string} name The name of the Gitea endpoint.
      * @param {*} [options] Override http request option.
@@ -6299,6 +7157,17 @@ export class EndpointsApi extends BaseAPI {
 
     /**
      * 
+     * @summary List all Forgejo Endpoints.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof EndpointsApi
+     */
+    public listForgejoEndpoints(options?: RawAxiosRequestConfig) {
+        return EndpointsApiFp(this.configuration).listForgejoEndpoints(options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
      * @summary List all Gitea Endpoints.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -6317,6 +7186,19 @@ export class EndpointsApi extends BaseAPI {
      */
     public listGithubEndpoints(options?: RawAxiosRequestConfig) {
         return EndpointsApiFp(this.configuration).listGithubEndpoints(options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Update a Forgejo Endpoint.
+     * @param {string} name The name of the Forgejo endpoint.
+     * @param {UpdateForgejoEndpointParams} body Parameters used when updating a Forgejo endpoint.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof EndpointsApi
+     */
+    public updateForgejoEndpoint(name: string, body: UpdateForgejoEndpointParams, options?: RawAxiosRequestConfig) {
+        return EndpointsApiFp(this.configuration).updateForgejoEndpoint(name, body, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**

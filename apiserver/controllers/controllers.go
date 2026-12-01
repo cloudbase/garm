@@ -161,6 +161,14 @@ func (a *APIController) handleWorkflowJobEvent(ctx context.Context, w http.Respo
 		hookType = giteaTargetType
 	}
 
+	// Forgejo sets its own event headers (and does not send any
+	// "*-Hook-Installation-Target-Type" header). The hook target type is
+	// resolved by the runner layer, by walking the known entities.
+	if r.Header.Get("X-Forgejo-Event") != "" || r.Header.Get("X-Forgejo-Event-Type") != "" {
+		forgeType = runnerParams.ForgejoEndpointType
+		hookType = ""
+	}
+
 	if err := a.r.DispatchWorkflowJob(hookType, signature, forgeType, body); err != nil {
 		switch {
 		case errors.Is(err, gErrors.ErrNotFound):
@@ -211,7 +219,14 @@ func (a *APIController) WebhookHandler(w http.ResponseWriter, r *http.Request) {
 
 	event := runnerParams.Event(headers.Get("X-Github-Event"))
 	switch event {
-	case runnerParams.WorkflowJobEvent:
+	case runnerParams.WorkflowJobEvent,
+		runnerParams.ForgejoWorkflowJobWaitingEvent,
+		runnerParams.ForgejoWorkflowJobRunningEvent,
+		runnerParams.ForgejoWorkflowJobSuccessEvent,
+		runnerParams.ForgejoWorkflowJobFailureEvent,
+		runnerParams.ForgejoWorkflowJobCancelledEvent,
+		runnerParams.ForgejoWorkflowJobSkippedEvent,
+		runnerParams.ForgejoWorkflowJobBlockedEvent:
 		a.handleWorkflowJobEvent(ctx, w, r)
 	case runnerParams.PingEvent:
 		// Ignore ping event. We may want to save the ping in the github entity table in the future.

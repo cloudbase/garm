@@ -344,7 +344,7 @@
 											placeholder="https://garm.example.com/webhooks"
 										/>
 										<p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-											URL where GitHub/Gitea will send webhook events for job notifications.
+											URL where GitHub/Gitea/Forgejo will send webhook events for job notifications.
 										</p>
 									</div>
 								</div>

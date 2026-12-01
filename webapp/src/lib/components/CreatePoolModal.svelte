@@ -37,7 +37,7 @@
 	let loading = false;
 	let error = '';
 	let currentStep = 0;
-	let selectedForgeType: 'github' | 'gitea' | '' = '';
+	let selectedForgeType: 'github' | 'gitea' | 'forgejo' | '' = '';
 	let entityLevel: 'repository' | 'organization' | 'enterprise' | 'forge_instance' | '' = initialEntityType;
 	let entities: (Repository | Organization | Enterprise)[] = [];
 	let providers: Provider[] = [];
@@ -190,7 +190,7 @@
 		}
 	}
 
-	function selectForgeType(type: 'github' | 'gitea') {
+	function selectForgeType(type: 'github' | 'gitea' | 'forgejo') {
 		if (selectedForgeType === type) return;
 		selectedForgeType = type;
 		selectedEntityId = '';
@@ -200,7 +200,7 @@
 		if (entityLevel === 'enterprise' && type !== 'github') {
 			entityLevel = '';
 			entities = [];
-		} else if (entityLevel === 'forge_instance' && type !== 'gitea') {
+		} else if (entityLevel === 'forge_instance' && type !== 'gitea' && type !== 'forgejo') {
 			entityLevel = '';
 			entities = [];
 		} else if (entityLevel) {

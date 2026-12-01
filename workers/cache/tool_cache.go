@@ -118,6 +118,8 @@ func (t *toolsUpdater) Start() error {
 		go t.loop()
 	case params.GiteaEndpointType:
 		go t.giteaUpdateLoop()
+	case params.ForgejoEndpointType:
+		go t.forgejoUpdateLoop()
 	}
 	return nil
 }
@@ -402,6 +404,87 @@ reset:
 			return
 		case <-ticker.C:
 			t.refreshGiteaTools()
+		}
+	}
+}
+
+// refreshForgejoTools refetches the forgejo-runner tools when the configured
+// source changed or the copy we published is past its deadline. Unlike
+// GitHub, the forgejo runner can be downloaded without a token, so there is
+// no forge API call to pair this with.
+func (t *toolsUpdater) refreshForgejoTools() {
+	entity, ok := cache.GetEntity(t.entity.ID)
+	if !ok {
+		slog.DebugContext(t.ctx, "entity not in cache; skipping tools refresh", "entity_id", t.entity.ID)
+		return
+	}
+
+	// See refreshToolsMetadata on why this reads the endpoint cache rather
+	// than the copy embedded in the credentials.
+	metadataURL := appdefaults.ForgejoRunnerReleasesURL
+	var useInternal bool
+	if ep, ok := cache.GetEndpoint(entity.Credentials.Endpoint.Name); ok {
+		if ep.ToolsMetadataURL != "" {
+			metadataURL = ep.ToolsMetadataURL
+		}
+		if ep.UseInternalToolsMetadata != nil {
+			useInternal = *ep.UseInternalToolsMetadata
+		}
+	}
+
+	sourceChanged := metadataURL != t.metadataURL || useInternal != t.useInternalTools
+	now := time.Now().UTC()
+	if !sourceChanged && !now.After(t.lastUpdate.Add(time.Duration(forgejoToolsUpdateDeadline)*time.Minute)) {
+		return
+	}
+
+	tools, err := getForgejoTools(t.ctx, metadataURL, useInternal, entity.Credentials)
+	if err != nil {
+		slog.DebugContext(t.ctx, "failed to update forgejo tools", "error", err)
+		t.addFailureEvent(fmt.Sprintf("failed to update forgejo tools: %q", err))
+		return
+	}
+
+	t.addSuccessEvent(fmt.Sprintf("successfully updated tools using metadata URL %s", metadataURL))
+	t.lastUpdate = now
+	t.metadataURL = metadataURL
+	t.useInternalTools = useInternal
+	cache.SetGithubToolsCache(entity, tools)
+}
+
+// forgejoUpdateLoop updates tools for forgejo. The forgejo runner can be
+// downloaded without a token, unlike the github tools, which for GHES
+// require a token.
+func (t *toolsUpdater) forgejoUpdateLoop() {
+	defer t.Stop()
+
+	// add some jitter
+	timerJitter, err := rand.Int(rand.Reader, big.NewInt(120))
+	if err != nil {
+		timerJitter = big.NewInt(0)
+	}
+	ticker := time.NewTicker(1*time.Minute + time.Duration(timerJitter.Int64())*time.Second)
+	defer ticker.Stop()
+
+reset:
+	t.refreshForgejoTools()
+
+	for {
+		t.mux.Lock()
+		if t.reset == nil {
+			t.reset = make(chan struct{})
+		}
+		t.mux.Unlock()
+		select {
+		case <-t.quit:
+			slog.DebugContext(t.ctx, "stopping tools updater")
+			return
+		case <-t.reset:
+			goto reset
+		case <-t.ctx.Done():
+			return
+		case <-ticker.C:
+			t.refreshForgejoTools()
 		}
 	}
 }

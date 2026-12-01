@@ -112,8 +112,8 @@ func WithEntityScaleSetFilter(ghEntity params.ForgeEntity) dbCommon.PayloadFilte
 			return false
 		}
 
-		// Gitea does not have scale sets.
-		if forgeType == params.GiteaEndpointType {
+		// Gitea and Forgejo do not have scale sets.
+		if forgeType == params.GiteaEndpointType || forgeType == params.ForgejoEndpointType {
 			return false
 		}
 
@@ -213,13 +213,13 @@ func WithEntityJobFilter(ghEntity params.ForgeEntity) dbCommon.PayloadFilterFunc
 	}
 }
 
-// WithForgeCredentialsFilter returns a filter function that filters payloads by Github or Gitea credentials.
+// WithForgeCredentialsFilter returns a filter function that filters payloads by forge credentials.
 func WithForgeCredentialsFilter(creds params.ForgeCredentials) dbCommon.PayloadFilterFunc {
 	return func(payload dbCommon.ChangePayload) bool {
 		var forgeCreds params.ForgeCredentials
 		var ok bool
 		switch payload.EntityType {
-		case dbCommon.GithubCredentialsEntityType, dbCommon.GiteaCredentialsEntityType:
+		case dbCommon.GithubCredentialsEntityType, dbCommon.GiteaCredentialsEntityType, dbCommon.ForgejoCredentialsEntityType:
 			forgeCreds, ok = payload.Payload.(params.ForgeCredentials)
 		default:
 			return false
@@ -227,7 +227,7 @@ func WithForgeCredentialsFilter(creds params.ForgeCredentials) dbCommon.PayloadF
 		if !ok {
 			return false
 		}
-		// Gite and Github creds have different models. The ID is uint, so we
+		// The forge creds have different models. The ID is uint, so we
 		// need to explicitly check their type, or risk a clash.
 		if forgeCreds.ForgeType != creds.ForgeType {
 			return false

@@ -42,6 +42,8 @@
 				credential = await garmApi.getGithubCredentials(id);
 			} else if (forgeType === 'gitea') {
 				credential = await garmApi.getGiteaCredentials(id);
+			} else if (forgeType === 'forgejo') {
+				credential = await garmApi.getForgejoCredentials(id);
 			} else {
 				error = `Unknown forge type: ${forgeType}`;
 				loading = false;
@@ -59,6 +61,8 @@
 		try {
 			if (isGithub) {
 				await garmApi.deleteGithubCredentials(credential.id!);
+			} else if (forgeType === 'forgejo') {
+				await garmApi.deleteForgejoCredentials(credential.id!);
 			} else {
 				await garmApi.deleteGiteaCredentials(credential.id!);
 			}
@@ -204,7 +208,7 @@
 		loadCredential();
 
 		// Subscribe to credential events (currently only delete is pushed via websocket)
-		// Note: We subscribe to both github and gitea credential events
+		// Note: We subscribe to the github, gitea and forgejo credential events
 		const unsubscribeGithub = websocketStore.subscribeToEntity(
 			'github_credentials',
 			['delete'],
@@ -215,10 +219,16 @@
 			['delete'],
 			handleCredentialEvent
 		);
+		const unsubscribeForgejo = websocketStore.subscribeToEntity(
+			'forgejo_credentials',
+			['delete'],
+			handleCredentialEvent
+		);
 
 		unsubscribeWebsocket = () => {
 			unsubscribeGithub();
 			unsubscribeGitea();
+			unsubscribeForgejo();
 		};
 	});
 

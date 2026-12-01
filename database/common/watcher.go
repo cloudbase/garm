@@ -23,23 +23,24 @@ type (
 )
 
 const (
-	RepositoryEntityType        DatabaseEntityType = "repository"
-	OrganizationEntityType      DatabaseEntityType = "organization"
-	EnterpriseEntityType        DatabaseEntityType = "enterprise"
-	PoolEntityType              DatabaseEntityType = "pool"
-	UserEntityType              DatabaseEntityType = "user"
-	InstanceEntityType          DatabaseEntityType = "instance"
-	JobEntityType               DatabaseEntityType = "job"
-	ControllerEntityType        DatabaseEntityType = "controller"
-	GithubCredentialsEntityType DatabaseEntityType = "github_credentials" // #nosec G101
-	GiteaCredentialsEntityType  DatabaseEntityType = "gitea_credentials"  // #nosec G101
-	GithubEndpointEntityType    DatabaseEntityType = "github_endpoint"
-	ScaleSetEntityType          DatabaseEntityType = "scaleset"
-	ScaleSetJobEntityType       DatabaseEntityType = "scaleset_job"
-	TemplateEntityType          DatabaseEntityType = "template"
-	FileObjectEntityType        DatabaseEntityType = "file_object"
-	ForgeInstanceEntityType     DatabaseEntityType = "forge_instance"
-	ProxyEntityType             DatabaseEntityType = "proxy"
+	RepositoryEntityType         DatabaseEntityType = "repository"
+	OrganizationEntityType       DatabaseEntityType = "organization"
+	EnterpriseEntityType         DatabaseEntityType = "enterprise"
+	PoolEntityType               DatabaseEntityType = "pool"
+	UserEntityType               DatabaseEntityType = "user"
+	InstanceEntityType           DatabaseEntityType = "instance"
+	JobEntityType                DatabaseEntityType = "job"
+	ControllerEntityType         DatabaseEntityType = "controller"
+	GithubCredentialsEntityType  DatabaseEntityType = "github_credentials"  // #nosec G101
+	GiteaCredentialsEntityType   DatabaseEntityType = "gitea_credentials"   // #nosec G101
+	ForgejoCredentialsEntityType DatabaseEntityType = "forgejo_credentials" // #nosec G101
+	GithubEndpointEntityType     DatabaseEntityType = "github_endpoint"
+	ScaleSetEntityType           DatabaseEntityType = "scaleset"
+	ScaleSetJobEntityType        DatabaseEntityType = "scaleset_job"
+	TemplateEntityType           DatabaseEntityType = "template"
+	FileObjectEntityType         DatabaseEntityType = "file_object"
+	ForgeInstanceEntityType      DatabaseEntityType = "forge_instance"
+	ProxyEntityType              DatabaseEntityType = "proxy"
 )
 
 const (

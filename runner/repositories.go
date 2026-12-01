@@ -44,6 +44,8 @@ func (r *Runner) CreateRepository(ctx context.Context, param params.CreateRepoPa
 		creds, err = r.store.GetGithubCredentialsByName(ctx, param.CredentialsName, true)
 	case params.GiteaEndpointType:
 		creds, err = r.store.GetGiteaCredentialsByName(ctx, param.CredentialsName, true)
+	case params.ForgejoEndpointType:
+		creds, err = r.store.GetForgejoCredentialsByName(ctx, param.CredentialsName, true)
 	default:
 		creds, err = r.ResolveForgeCredentialByName(ctx, param.CredentialsName)
 	}

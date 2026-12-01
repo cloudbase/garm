@@ -281,6 +281,64 @@ func (_c *PoolManager_InstallWebhook_Call) RunAndReturn(run func(context.Context
 	return _c
 }
 
+// RegisterEntityRunner provides a mock function with given fields: name, description, ephemeral
+func (_m *PoolManager) RegisterEntityRunner(name string, description string, ephemeral bool) (params.RunnerRegistration, error) {
+	ret := _m.Called(name, description, ephemeral)
+
+	if len(ret) == 0 {
+		panic("no return value specified for RegisterEntityRunner")
+	}
+
+	var r0 params.RunnerRegistration
+	var r1 error
+	if rf, ok := ret.Get(0).(func(string, string, bool) (params.RunnerRegistration, error)); ok {
+		return rf(name, description, ephemeral)
+	}
+	if rf, ok := ret.Get(0).(func(string, string, bool) params.RunnerRegistration); ok {
+		r0 = rf(name, description, ephemeral)
+	} else {
+		r0 = ret.Get(0).(params.RunnerRegistration)
+	}
+
+	if rf, ok := ret.Get(1).(func(string, string, bool) error); ok {
+		r1 = rf(name, description, ephemeral)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
+// PoolManager_RegisterEntityRunner_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RegisterEntityRunner'
+type PoolManager_RegisterEntityRunner_Call struct {
+	*mock.Call
+}
+
+// RegisterEntityRunner is a helper method to define mock.On call
+//   - name string
+//   - description string
+//   - ephemeral bool
+func (_e *PoolManager_Expecter) RegisterEntityRunner(name interface{}, description interface{}, ephemeral interface{}) *PoolManager_RegisterEntityRunner_Call {
+	return &PoolManager_RegisterEntityRunner_Call{Call: _e.mock.On("RegisterEntityRunner", name, description, ephemeral)}
+}
+
+func (_c *PoolManager_RegisterEntityRunner_Call) Run(run func(name string, description string, ephemeral bool)) *PoolManager_RegisterEntityRunner_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(string), args[1].(string), args[2].(bool))
+	})
+	return _c
+}
+
+func (_c *PoolManager_RegisterEntityRunner_Call) Return(_a0 params.RunnerRegistration, _a1 error) *PoolManager_RegisterEntityRunner_Call {
+	_c.Call.Return(_a0, _a1)
+	return _c
+}
+
+func (_c *PoolManager_RegisterEntityRunner_Call) RunAndReturn(run func(string, string, bool) (params.RunnerRegistration, error)) *PoolManager_RegisterEntityRunner_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // RootCABundle provides a mock function with no fields
 func (_m *PoolManager) RootCABundle() (params.CertificateBundle, error) {
 	ret := _m.Called()

@@ -58,21 +58,31 @@ type ClientOption func(*runtime.ClientOperation)
 type ClientService interface {
 	CreateCredentials(params *CreateCredentialsParams, authInfo runtime.ClientAuthInfoWriter, opts ...ClientOption) (*CreateCredentialsOK, error)
 
+	CreateForgejoCredentials(params *CreateForgejoCredentialsParams, authInfo runtime.ClientAuthInfoWriter, opts ...ClientOption) (*CreateForgejoCredentialsOK, error)
+
 	CreateGiteaCredentials(params *CreateGiteaCredentialsParams, authInfo runtime.ClientAuthInfoWriter, opts ...ClientOption) (*CreateGiteaCredentialsOK, error)
 
 	DeleteCredentials(params *DeleteCredentialsParams, authInfo runtime.ClientAuthInfoWriter, opts ...ClientOption) error
+
+	DeleteForgejoCredentials(params *DeleteForgejoCredentialsParams, authInfo runtime.ClientAuthInfoWriter, opts ...ClientOption) error
 
 	DeleteGiteaCredentials(params *DeleteGiteaCredentialsParams, authInfo runtime.ClientAuthInfoWriter, opts ...ClientOption) error
 
 	GetCredentials(params *GetCredentialsParams, authInfo runtime.ClientAuthInfoWriter, opts ...ClientOption) (*GetCredentialsOK, error)
 
+	GetForgejoCredentials(params *GetForgejoCredentialsParams, authInfo runtime.ClientAuthInfoWriter, opts ...ClientOption) (*GetForgejoCredentialsOK, error)
+
 	GetGiteaCredentials(params *GetGiteaCredentialsParams, authInfo runtime.ClientAuthInfoWriter, opts ...ClientOption) (*GetGiteaCredentialsOK, error)
 
 	ListCredentials(params *ListCredentialsParams, authInfo runtime.ClientAuthInfoWriter, opts ...ClientOption) (*ListCredentialsOK, error)
 
+	ListForgejoCredentials(params *ListForgejoCredentialsParams, authInfo runtime.ClientAuthInfoWriter, opts ...ClientOption) (*ListForgejoCredentialsOK, error)
+
 	ListGiteaCredentials(params *ListGiteaCredentialsParams, authInfo runtime.ClientAuthInfoWriter, opts ...ClientOption) (*ListGiteaCredentialsOK, error)
 
 	UpdateCredentials(params *UpdateCredentialsParams, authInfo runtime.ClientAuthInfoWriter, opts ...ClientOption) (*UpdateCredentialsOK, error)
+
+	UpdateForgejoCredentials(params *UpdateForgejoCredentialsParams, authInfo runtime.ClientAuthInfoWriter, opts ...ClientOption) (*UpdateForgejoCredentialsOK, error)
 
 	UpdateGiteaCredentials(params *UpdateGiteaCredentialsParams, authInfo runtime.ClientAuthInfoWriter, opts ...ClientOption) (*UpdateGiteaCredentialsOK, error)
 
@@ -120,6 +130,50 @@ func (a *Client) CreateCredentials(params *CreateCredentialsParams, authInfo run
 	//
 	// safeguard: normally, in the absence of a default response, unknown success responses return an error above: so this is a codegen issue
 	msg := fmt.Sprintf("unexpected success response for CreateCredentials: API contract not enforced by server. Client expected to get an error, but got: %T", result)
+	panic(msg)
+}
+
+/*
+CreateForgejoCredentials creates a forgejo credential
+*/
+func (a *Client) CreateForgejoCredentials(params *CreateForgejoCredentialsParams, authInfo runtime.ClientAuthInfoWriter, opts ...ClientOption) (*CreateForgejoCredentialsOK, error) {
+	// NOTE: parameters are not validated before sending
+	if params == nil {
+		params = NewCreateForgejoCredentialsParams()
+	}
+	op := &runtime.ClientOperation{
+		ID:                 "CreateForgejoCredentials",
+		Method:             "POST",
+		PathPattern:        "/forgejo/credentials",
+		ProducesMediaTypes: []string{"application/json"},
+		ConsumesMediaTypes: []string{"application/json"},
+		Schemes:            []string{"http"},
+		Params:             params,
+		Reader:             &CreateForgejoCredentialsReader{formats: a.formats},
+		AuthInfo:           authInfo,
+		Context:            params.Context,
+		Client:             params.HTTPClient,
+	}
+	for _, opt := range opts {
+		opt(op)
+	}
+	result, err := a.transport.Submit(op)
+	if err != nil {
+		return nil, err
+	}
+
+	// only one success response has to be checked
+	success, ok := result.(*CreateForgejoCredentialsOK)
+	if ok {
+		return success, nil
+	}
+
+	// unexpected success response.
+
+	// no default response is defined.
+	//
+	// safeguard: normally, in the absence of a default response, unknown success responses return an error above: so this is a codegen issue
+	msg := fmt.Sprintf("unexpected success response for CreateForgejoCredentials: API contract not enforced by server. Client expected to get an error, but got: %T", result)
 	panic(msg)
 }
 
@@ -184,6 +238,39 @@ func (a *Client) DeleteCredentials(params *DeleteCredentialsParams, authInfo run
 		Schemes:            []string{"http"},
 		Params:             params,
 		Reader:             &DeleteCredentialsReader{formats: a.formats},
+		AuthInfo:           authInfo,
+		Context:            params.Context,
+		Client:             params.HTTPClient,
+	}
+	for _, opt := range opts {
+		opt(op)
+	}
+	_, err := a.transport.Submit(op)
+	if err != nil {
+		return err
+	}
+	// no success response is defined: return nil
+
+	return nil
+}
+
+/*
+DeleteForgejoCredentials deletes a forgejo credential
+*/
+func (a *Client) DeleteForgejoCredentials(params *DeleteForgejoCredentialsParams, authInfo runtime.ClientAuthInfoWriter, opts ...ClientOption) error {
+	// NOTE: parameters are not validated before sending
+	if params == nil {
+		params = NewDeleteForgejoCredentialsParams()
+	}
+	op := &runtime.ClientOperation{
+		ID:                 "DeleteForgejoCredentials",
+		Method:             "DELETE",
+		PathPattern:        "/forgejo/credentials/{id}",
+		ProducesMediaTypes: []string{"application/json"},
+		ConsumesMediaTypes: []string{"application/json"},
+		Schemes:            []string{"http"},
+		Params:             params,
+		Reader:             &DeleteForgejoCredentialsReader{formats: a.formats},
 		AuthInfo:           authInfo,
 		Context:            params.Context,
 		Client:             params.HTTPClient,
@@ -278,6 +365,50 @@ func (a *Client) GetCredentials(params *GetCredentialsParams, authInfo runtime.C
 }
 
 /*
+GetForgejoCredentials gets a forgejo credential
+*/
+func (a *Client) GetForgejoCredentials(params *GetForgejoCredentialsParams, authInfo runtime.ClientAuthInfoWriter, opts ...ClientOption) (*GetForgejoCredentialsOK, error) {
+	// NOTE: parameters are not validated before sending
+	if params == nil {
+		params = NewGetForgejoCredentialsParams()
+	}
+	op := &runtime.ClientOperation{
+		ID:                 "GetForgejoCredentials",
+		Method:             "GET",
+		PathPattern:        "/forgejo/credentials/{id}",
+		ProducesMediaTypes: []string{"application/json"},
+		ConsumesMediaTypes: []string{"application/json"},
+		Schemes:            []string{"http"},
+		Params:             params,
+		Reader:             &GetForgejoCredentialsReader{formats: a.formats},
+		AuthInfo:           authInfo,
+		Context:            params.Context,
+		Client:             params.HTTPClient,
+	}
+	for _, opt := range opts {
+		opt(op)
+	}
+	result, err := a.transport.Submit(op)
+	if err != nil {
+		return nil, err
+	}
+
+	// only one success response has to be checked
+	success, ok := result.(*GetForgejoCredentialsOK)
+	if ok {
+		return success, nil
+	}
+
+	// unexpected success response.
+
+	// no default response is defined.
+	//
+	// safeguard: normally, in the absence of a default response, unknown success responses return an error above: so this is a codegen issue
+	msg := fmt.Sprintf("unexpected success response for GetForgejoCredentials: API contract not enforced by server. Client expected to get an error, but got: %T", result)
+	panic(msg)
+}
+
+/*
 GetGiteaCredentials gets a gitea credential
 */
 func (a *Client) GetGiteaCredentials(params *GetGiteaCredentialsParams, authInfo runtime.ClientAuthInfoWriter, opts ...ClientOption) (*GetGiteaCredentialsOK, error) {
@@ -366,6 +497,50 @@ func (a *Client) ListCredentials(params *ListCredentialsParams, authInfo runtime
 }
 
 /*
+ListForgejoCredentials lists all credentials
+*/
+func (a *Client) ListForgejoCredentials(params *ListForgejoCredentialsParams, authInfo runtime.ClientAuthInfoWriter, opts ...ClientOption) (*ListForgejoCredentialsOK, error) {
+	// NOTE: parameters are not validated before sending
+	if params == nil {
+		params = NewListForgejoCredentialsParams()
+	}
+	op := &runtime.ClientOperation{
+		ID:                 "ListForgejoCredentials",
+		Method:             "GET",
+		PathPattern:        "/forgejo/credentials",
+		ProducesMediaTypes: []string{"application/json"},
+		ConsumesMediaTypes: []string{"application/json"},
+		Schemes:            []string{"http"},
+		Params:             params,
+		Reader:             &ListForgejoCredentialsReader{formats: a.formats},
+		AuthInfo:           authInfo,
+		Context:            params.Context,
+		Client:             params.HTTPClient,
+	}
+	for _, opt := range opts {
+		opt(op)
+	}
+	result, err := a.transport.Submit(op)
+	if err != nil {
+		return nil, err
+	}
+
+	// only one success response has to be checked
+	success, ok := result.(*ListForgejoCredentialsOK)
+	if ok {
+		return success, nil
+	}
+
+	// unexpected success response.
+
+	// no default response is defined.
+	//
+	// safeguard: normally, in the absence of a default response, unknown success responses return an error above: so this is a codegen issue
+	msg := fmt.Sprintf("unexpected success response for ListForgejoCredentials: API contract not enforced by server. Client expected to get an error, but got: %T", result)
+	panic(msg)
+}
+
+/*
 ListGiteaCredentials lists all credentials
 */
 func (a *Client) ListGiteaCredentials(params *ListGiteaCredentialsParams, authInfo runtime.ClientAuthInfoWriter, opts ...ClientOption) (*ListGiteaCredentialsOK, error) {
@@ -450,6 +625,50 @@ func (a *Client) UpdateCredentials(params *UpdateCredentialsParams, authInfo run
 	//
 	// safeguard: normally, in the absence of a default response, unknown success responses return an error above: so this is a codegen issue
 	msg := fmt.Sprintf("unexpected success response for UpdateCredentials: API contract not enforced by server. Client expected to get an error, but got: %T", result)
+	panic(msg)
+}
+
+/*
+UpdateForgejoCredentials updates a forgejo credential
+*/
+func (a *Client) UpdateForgejoCredentials(params *UpdateForgejoCredentialsParams, authInfo runtime.ClientAuthInfoWriter, opts ...ClientOption) (*UpdateForgejoCredentialsOK, error) {
+	// NOTE: parameters are not validated before sending
+	if params == nil {
+		params = NewUpdateForgejoCredentialsParams()
+	}
+	op := &runtime.ClientOperation{
+		ID:                 "UpdateForgejoCredentials",
+		Method:             "PUT",
+		PathPattern:        "/forgejo/credentials/{id}",
+		ProducesMediaTypes: []string{"application/json"},
+		ConsumesMediaTypes: []string{"application/json"},
+		Schemes:            []string{"http"},
+		Params:             params,
+		Reader:             &UpdateForgejoCredentialsReader{formats: a.formats},
+		AuthInfo:           authInfo,
+		Context:            params.Context,
+		Client:             params.HTTPClient,
+	}
+	for _, opt := range opts {
+		opt(op)
+	}
+	result, err := a.transport.Submit(op)
+	if err != nil {
+		return nil, err
+	}
+
+	// only one success response has to be checked
+	success, ok := result.(*UpdateForgejoCredentialsOK)
+	if ok {
+		return success, nil
+	}
+
+	// unexpected success response.
+
+	// no default response is defined.
+	//
+	// safeguard: normally, in the absence of a default response, unknown success responses return an error above: so this is a codegen issue
+	msg := fmt.Sprintf("unexpected success response for UpdateForgejoCredentials: API contract not enforced by server. Client expected to get an error, but got: %T", result)
 	panic(msg)
 }
 

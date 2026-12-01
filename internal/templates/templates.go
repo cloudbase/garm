@@ -74,6 +74,15 @@ func GetTemplateContent(osType commonParams.OSType, forge params.EndpointType) (
 		default:
 			return nil, runnerErrors.NewNotFoundError("could not find template for forge %s and OS type: %q", forge, osType)
 		}
+	case params.ForgejoEndpointType:
+		// Forgejo only publishes linux runner assets at the moment.
+		switch osType {
+		case commonParams.Linux:
+		case commonParams.Windows:
+			return nil, runnerErrors.NewBadRequestError("windows runners are not supported for forgejo: no runner assets are published for windows")
+		default:
+			return nil, runnerErrors.NewNotFoundError("could not find template for forge %s and OS type: %q", forge, osType)
+		}
 	default:
 		return nil, runnerErrors.NewNotFoundError("could not find template for forge type: %q", forge)
 	}

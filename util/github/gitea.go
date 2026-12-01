@@ -25,6 +25,13 @@ import (
 	"github.com/cloudbase/garm/params"
 )
 
+// Instance wide admin API paths. Gitea and Forgejo share them (the Forgejo
+// admin API is Gitea compatible).
+const (
+	instanceHooksAPIPath   = "admin/hooks"
+	instanceRunnersAPIPath = "admin/actions/runners"
+)
+
 type createGiteaHookOptions struct {
 	Type                string            `json:"type"`
 	Config              map[string]string `json:"config"`
@@ -91,7 +98,7 @@ func (g *githubClient) createGiteaOrgHook(ctx context.Context, owner string, hoo
 }
 
 func (g *githubClient) createGiteaInstanceHook(ctx context.Context, hook *github.Hook) (ret *github.Hook, err error) {
-	u := "admin/hooks"
+	u := instanceHooksAPIPath
 	createOpts := &createGiteaHookOptions{
 		Type:         "gitea",
 		Events:       hook.Events,
@@ -120,7 +127,7 @@ func (g *githubClient) createGiteaInstanceHook(ctx context.Context, hook *github
 }
 
 func (g *githubClient) listGiteaInstanceHooks(ctx context.Context, opts *github.ListOptions) ([]*github.Hook, *github.Response, error) {
-	u := "admin/hooks"
+	u := instanceHooksAPIPath
 	if opts != nil {
 		u = fmt.Sprintf("%s?page=%d&limit=%d", u, opts.Page, opts.PerPage)
 	}
@@ -139,7 +146,7 @@ func (g *githubClient) listGiteaInstanceHooks(ctx context.Context, opts *github.
 }
 
 func (g *githubClient) getGiteaInstanceHook(ctx context.Context, id int64) (*github.Hook, error) {
-	u := fmt.Sprintf("admin/hooks/%d", id)
+	u := fmt.Sprintf("%s/%d", instanceHooksAPIPath, id)
 
 	req, err := g.cli.NewRequest(http.MethodGet, u, nil)
 	if err != nil {
@@ -155,7 +162,7 @@ func (g *githubClient) getGiteaInstanceHook(ctx context.Context, id int64) (*git
 }
 
 func (g *githubClient) deleteGiteaInstanceHook(ctx context.Context, id int64) (*github.Response, error) {
-	u := fmt.Sprintf("admin/hooks/%d", id)
+	u := fmt.Sprintf("%s/%d", instanceHooksAPIPath, id)
 
 	req, err := g.cli.NewRequest(http.MethodDelete, u, nil)
 	if err != nil {
@@ -170,7 +177,7 @@ func (g *githubClient) deleteGiteaInstanceHook(ctx context.Context, id int64) (*
 }
 
 func (g *githubClient) createGiteaInstanceRegistrationToken(ctx context.Context) (*github.RegistrationToken, *github.Response, error) {
-	u := "admin/actions/runners/registration-token"
+	u := instanceRunnersAPIPath + "/registration-token"
 
 	req, err := g.cli.NewRequest(http.MethodPost, u, nil)
 	if err != nil {
@@ -186,7 +193,7 @@ func (g *githubClient) createGiteaInstanceRegistrationToken(ctx context.Context)
 }
 
 func (g *githubClient) listGiteaInstanceRunners(ctx context.Context, opts *github.ListRunnersOptions) (*github.Runners, *github.Response, error) {
-	u := "admin/actions/runners"
+	u := instanceRunnersAPIPath
 	if opts != nil {
 		u = fmt.Sprintf("%s?page=%d&limit=%d", u, opts.Page, opts.PerPage)
 	}
@@ -205,7 +212,7 @@ func (g *githubClient) listGiteaInstanceRunners(ctx context.Context, opts *githu
 }
 
 func (g *githubClient) removeGiteaInstanceRunner(ctx context.Context, runnerID int64) (*github.Response, error) {
-	u := fmt.Sprintf("admin/actions/runners/%d", runnerID)
+	u := fmt.Sprintf("%s/%d", instanceRunnersAPIPath, runnerID)
 
 	req, err := g.cli.NewRequest(http.MethodDelete, u, nil)
 	if err != nil {

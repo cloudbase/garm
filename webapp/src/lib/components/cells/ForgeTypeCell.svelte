@@ -8,12 +8,14 @@
 	$: baseUrl = item?.endpoint?.base_url;
 	$: variant = getForgeVariant(forgeType);
 
-	function getForgeVariant(type: string): 'gray' | 'green' | 'secondary' {
+	function getForgeVariant(type: string): 'gray' | 'green' | 'orange' | 'secondary' {
 		switch (type?.toLowerCase()) {
 			case 'github':
 				return 'gray';
 			case 'gitea':
 				return 'green';
+			case 'forgejo':
+				return 'orange';
 			default:
 				return 'secondary';
 		}
@@ -25,6 +27,8 @@
 				return 'GitHub';
 			case 'gitea':
 				return 'Gitea';
+			case 'forgejo':
+				return 'Forgejo';
 			default:
 				return type || 'Unknown';
 		}

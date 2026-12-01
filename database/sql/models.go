@@ -314,6 +314,9 @@ type Repository struct {
 	GiteaCredentialsID *uint            `gorm:"index"`
 	GiteaCredentials   GiteaCredentials `gorm:"foreignKey:GiteaCredentialsID;constraint:OnDelete:SET NULL"`
 
+	ForgejoCredentialsID *uint              `gorm:"index"`
+	ForgejoCredentials   ForgejoCredentials `gorm:"foreignKey:ForgejoCredentialsID;constraint:OnDelete:SET NULL"`
+
 	PoolManagerRunning       bool
 	PoolManagerFailureReason string
 
@@ -350,6 +353,9 @@ type Organization struct {
 
 	GiteaCredentialsID *uint            `gorm:"index"`
 	GiteaCredentials   GiteaCredentials `gorm:"foreignKey:GiteaCredentialsID;constraint:OnDelete:SET NULL"`
+
+	ForgejoCredentialsID *uint              `gorm:"index"`
+	ForgejoCredentials   ForgejoCredentials `gorm:"foreignKey:ForgejoCredentialsID;constraint:OnDelete:SET NULL"`
 
 	PoolManagerRunning       bool
 	PoolManagerFailureReason string
@@ -418,6 +424,9 @@ type ForgeInstance struct {
 
 	GiteaCredentialsID *uint            `gorm:"index"`
 	GiteaCredentials   GiteaCredentials `gorm:"foreignKey:GiteaCredentialsID;constraint:OnDelete:SET NULL"`
+
+	ForgejoCredentialsID *uint              `gorm:"index"`
+	ForgejoCredentials   ForgejoCredentials `gorm:"foreignKey:ForgejoCredentialsID;constraint:OnDelete:SET NULL"`
 
 	PoolManagerRunning       bool
 	PoolManagerFailureReason string
@@ -654,6 +663,33 @@ func (g GiteaCredentials) GetEndpointName() *string {
 }
 
 func (g GiteaCredentials) GetID() uint {
+	return g.ID
+}
+
+type ForgejoCredentials struct {
+	gorm.Model
+
+	Name   string     `gorm:"index:idx_forgejo_credentials,unique,expression:LOWER(name);type:varchar(64)"`
+	UserID *uuid.UUID `gorm:"index:idx_forgejo_credentials,unique"`
+	User   User       `gorm:"foreignKey:UserID"`
+
+	Description string               `gorm:"type:text"`
+	AuthType    params.ForgeAuthType `gorm:"index"`
+	Payload     []byte
+
+	Endpoint     GithubEndpoint `gorm:"foreignKey:EndpointName"`
+	EndpointName *string        `gorm:"index"`
+
+	Repositories   []Repository    `gorm:"foreignKey:ForgejoCredentialsID"`
+	Organizations  []Organization  `gorm:"foreignKey:ForgejoCredentialsID"`
+	ForgeInstances []ForgeInstance `gorm:"foreignKey:ForgejoCredentialsID"`
+}
+
+func (g ForgejoCredentials) GetEndpointName() *string {
+	return g.EndpointName
+}
+
+func (g ForgejoCredentials) GetID() uint {
 	return g.ID
 }
 

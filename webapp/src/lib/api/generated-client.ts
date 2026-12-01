@@ -45,12 +45,16 @@ import {
   type CreateEnterpriseParams,
   type CreateGithubEndpointParams,
   type CreateGiteaEndpointParams,
+  type CreateForgejoEndpointParams,
   type UpdateGithubEndpointParams,
   type UpdateGiteaEndpointParams,
+  type UpdateForgejoEndpointParams,
   type CreateGithubCredentialsParams,
   type CreateGiteaCredentialsParams,
+  type CreateForgejoCredentialsParams,
   type UpdateGithubCredentialsParams,
   type UpdateGiteaCredentialsParams,
+  type UpdateForgejoCredentialsParams,
   type CreatePoolParams,
   type CreateScaleSetParams,
   type UpdateEntityParams,
@@ -294,16 +298,43 @@ export class GeneratedGarmApiClient {
     await this.endpointsApi.deleteGiteaEndpoint(name);
   }
 
+  // Forgejo Endpoints
+  async listForgejoEndpoints(): Promise<ForgeEndpoint[]> {
+    const response = await this.endpointsApi.listForgejoEndpoints();
+    return response.data || [];
+  }
+
+  async getForgejoEndpoint(name: string): Promise<ForgeEndpoint> {
+    const response = await this.endpointsApi.getForgejoEndpoint(name);
+    return response.data;
+  }
+
+  async createForgejoEndpoint(params: CreateForgejoEndpointParams): Promise<ForgeEndpoint> {
+    const response = await this.endpointsApi.createForgejoEndpoint(params);
+    return response.data;
+  }
+
+  async updateForgejoEndpoint(name: string, params: UpdateForgejoEndpointParams): Promise<ForgeEndpoint> {
+    const response = await this.endpointsApi.updateForgejoEndpoint(name, params);
+    return response.data;
+  }
+
+  async deleteForgejoEndpoint(name: string): Promise<void> {
+    await this.endpointsApi.deleteForgejoEndpoint(name);
+  }
+
   // Combined Endpoints helper
   async listAllEndpoints(): Promise<ForgeEndpoint[]> {
-    const [githubEndpoints, giteaEndpoints] = await Promise.all([
+    const [githubEndpoints, giteaEndpoints, forgejoEndpoints] = await Promise.all([
       this.listGithubEndpoints().catch(() => []),
-      this.listGiteaEndpoints().catch(() => [])
+      this.listGiteaEndpoints().catch(() => []),
+      this.listForgejoEndpoints().catch(() => [])
     ]);
 
     return [
       ...githubEndpoints.map(ep => ({ ...ep, endpoint_type: 'github' as const })),
-      ...giteaEndpoints.map(ep => ({ ...ep, endpoint_type: 'gitea' as const }))
+      ...giteaEndpoints.map(ep => ({ ...ep, endpoint_type: 'gitea' as const })),
+      ...forgejoEndpoints.map(ep => ({ ...ep, endpoint_type: 'forgejo' as const }))
     ];
   }
 
@@ -357,14 +388,40 @@ export class GeneratedGarmApiClient {
     await this.credentialsApi.deleteGiteaCredentials(id);
   }
 
+  // Forgejo Credentials
+  async listForgejoCredentials(): Promise<ForgeCredentials[]> {
+    const response = await this.credentialsApi.listForgejoCredentials();
+    return response.data || [];
+  }
+
+  async getForgejoCredentials(id: number): Promise<ForgeCredentials> {
+    const response = await this.credentialsApi.getForgejoCredentials(id);
+    return response.data;
+  }
+
+  async createForgejoCredentials(params: CreateForgejoCredentialsParams): Promise<ForgeCredentials> {
+    const response = await this.credentialsApi.createForgejoCredentials(params);
+    return response.data;
+  }
+
+  async updateForgejoCredentials(id: number, params: UpdateForgejoCredentialsParams): Promise<ForgeCredentials> {
+    const response = await this.credentialsApi.updateForgejoCredentials(id, params);
+    return response.data;
+  }
+
+  async deleteForgejoCredentials(id: number): Promise<void> {
+    await this.credentialsApi.deleteForgejoCredentials(id);
+  }
+
   // Combined Credentials helper
   async listAllCredentials(): Promise<ForgeCredentials[]> {
-    const [githubCredentials, giteaCredentials] = await Promise.all([
+    const [githubCredentials, giteaCredentials, forgejoCredentials] = await Promise.all([
       this.listGithubCredentials().catch(() => []),
-      this.listGiteaCredentials().catch(() => [])
+      this.listGiteaCredentials().catch(() => []),
+      this.listForgejoCredentials().catch(() => [])
     ]);
 
-    return [...githubCredentials, ...giteaCredentials];
+    return [...githubCredentials, ...giteaCredentials, ...forgejoCredentials];
   }
 
   // Repositories

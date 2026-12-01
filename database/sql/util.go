@@ -156,10 +156,13 @@ func (s *sqlDatabase) sqlToCommonOrganization(org Organization, detailed bool) (
 
 	// Determine credentials name based on which credentials are set
 	var credsName string
-	if org.CredentialsID != nil {
+	switch {
+	case org.CredentialsID != nil:
 		credsName = org.Credentials.Name
-	} else if org.GiteaCredentialsID != nil {
+	case org.GiteaCredentialsID != nil:
 		credsName = org.GiteaCredentials.Name
+	case org.ForgejoCredentialsID != nil:
+		credsName = org.ForgejoCredentials.Name
 	}
 
 	ret := params.Organization{
@@ -180,14 +183,16 @@ func (s *sqlDatabase) sqlToCommonOrganization(org Organization, detailed bool) (
 	}
 
 	var forgeCreds params.ForgeCredentials
-	if org.CredentialsID != nil {
+	switch {
+	case org.CredentialsID != nil:
 		ret.CredentialsID = *org.CredentialsID
 		forgeCreds, err = s.sqlToCommonForgeCredentials(org.Credentials)
-	}
-
-	if org.GiteaCredentialsID != nil {
+	case org.GiteaCredentialsID != nil:
 		ret.CredentialsID = *org.GiteaCredentialsID
 		forgeCreds, err = s.sqlGiteaToCommonForgeCredentials(org.GiteaCredentials)
+	case org.ForgejoCredentialsID != nil:
+		ret.CredentialsID = *org.ForgejoCredentialsID
+		forgeCreds, err = s.sqlForgejoToCommonForgeCredentials(org.ForgejoCredentials)
 	}
 
 	if err != nil {
@@ -309,9 +314,17 @@ func (s *sqlDatabase) sqlToCommonForgeInstance(fi ForgeInstance, detailed bool) 
 		return params.ForgeInstance{}, fmt.Errorf("error converting endpoint: %w", err)
 	}
 
+	// Determine credentials name based on which credentials are set
+	var credsName string
+	if fi.GiteaCredentialsID != nil {
+		credsName = fi.GiteaCredentials.Name
+	} else if fi.ForgejoCredentialsID != nil {
+		credsName = fi.ForgejoCredentials.Name
+	}
+
 	ret := params.ForgeInstance{
 		ID:               fi.ID.String(),
-		CredentialsName:  fi.GiteaCredentials.Name,
+		CredentialsName:  credsName,
 		Pools:            make([]params.Pool, len(fi.Pools)),
 		WebhookSecret:    string(secret),
 		PoolBalancerType: fi.PoolBalancerType,
@@ -325,8 +338,11 @@ func (s *sqlDatabase) sqlToCommonForgeInstance(fi ForgeInstance, detailed bool) 
 		},
 	}
 
-	if fi.GiteaCredentialsID != nil {
+	switch {
+	case fi.GiteaCredentialsID != nil:
 		ret.CredentialsID = *fi.GiteaCredentialsID
+	case fi.ForgejoCredentialsID != nil:
+		ret.CredentialsID = *fi.ForgejoCredentialsID
 	}
 
 	if len(fi.Events) > 0 {
@@ -343,7 +359,13 @@ func (s *sqlDatabase) sqlToCommonForgeInstance(fi ForgeInstance, detailed bool) 
 	}
 
 	if detailed {
-		creds, err := s.sqlGiteaToCommonForgeCredentials(fi.GiteaCredentials)
+		var creds params.ForgeCredentials
+		switch {
+		case fi.GiteaCredentialsID != nil:
+			creds, err = s.sqlGiteaToCommonForgeCredentials(fi.GiteaCredentials)
+		case fi.ForgejoCredentialsID != nil:
+			creds, err = s.sqlForgejoToCommonForgeCredentials(fi.ForgejoCredentials)
+		}
 		if err != nil {
 			return params.ForgeInstance{}, fmt.Errorf("error converting credentials: %w", err)
 		}
@@ -553,10 +575,13 @@ func (s *sqlDatabase) sqlToCommonRepository(repo Repository, detailed bool) (par
 
 	// Determine credentials name based on which credentials are set
 	var credsName string
-	if repo.CredentialsID != nil {
+	switch {
+	case repo.CredentialsID != nil:
 		credsName = repo.Credentials.Name
-	} else if repo.GiteaCredentialsID != nil {
+	case repo.GiteaCredentialsID != nil:
 		credsName = repo.GiteaCredentials.Name
+	case repo.ForgejoCredentialsID != nil:
+		credsName = repo.ForgejoCredentials.Name
 	}
 
 	ret := params.Repository{
@@ -577,19 +602,27 @@ func (s *sqlDatabase) sqlToCommonRepository(repo Repository, detailed bool) (par
 		},
 	}
 
-	if repo.CredentialsID != nil && repo.GiteaCredentialsID != nil {
-		return params.Repository{}, runnerErrors.NewConflictError("both gitea and github credentials are set for repo %s", repo.Name)
+	setCreds := 0
+	for _, id := range []*uint{repo.CredentialsID, repo.GiteaCredentialsID, repo.ForgejoCredentialsID} {
+		if id != nil {
+			setCreds++
+		}
+	}
+	if setCreds > 1 {
+		return params.Repository{}, runnerErrors.NewConflictError("credentials of multiple forge types are set for repo %s", repo.Name)
 	}
 
 	var forgeCreds params.ForgeCredentials
-	if repo.CredentialsID != nil {
+	switch {
+	case repo.CredentialsID != nil:
 		ret.CredentialsID = *repo.CredentialsID
 		forgeCreds, err = s.sqlToCommonForgeCredentials(repo.Credentials)
-	}
-
-	if repo.GiteaCredentialsID != nil {
+	case repo.GiteaCredentialsID != nil:
 		ret.CredentialsID = *repo.GiteaCredentialsID
 		forgeCreds, err = s.sqlGiteaToCommonForgeCredentials(repo.GiteaCredentials)
+	case repo.ForgejoCredentialsID != nil:
+		ret.CredentialsID = *repo.ForgejoCredentialsID
+		forgeCreds, err = s.sqlForgejoToCommonForgeCredentials(repo.ForgejoCredentials)
 	}
 
 	if err != nil {
@@ -1232,6 +1265,54 @@ func (s *sqlDatabase) sqlGiteaToCommonForgeCredentials(creds GiteaCredentials) (
 	return commonCreds, nil
 }
 
+func (s *sqlDatabase) sqlForgejoToCommonForgeCredentials(creds ForgejoCredentials) (params.ForgeCredentials, error) {
+	if len(creds.Payload) == 0 {
+		return params.ForgeCredentials{}, errors.New("empty credentials payload")
+	}
+	data, err := util.Unseal(creds.Payload, []byte(s.cfg.Passphrase))
+	if err != nil {
+		return params.ForgeCredentials{}, fmt.Errorf("error unsealing credentials: %w", err)
+	}
+
+	ep, err := s.sqlToCommonGithubEndpoint(creds.Endpoint)
+	if err != nil {
+		return params.ForgeCredentials{}, fmt.Errorf("error converting forgejo endpoint: %w", err)
+	}
+
+	commonCreds := params.ForgeCredentials{
+		ID:                 creds.ID,
+		Name:               creds.Name,
+		Description:        creds.Description,
+		APIBaseURL:         creds.Endpoint.APIBaseURL,
+		BaseURL:            creds.Endpoint.BaseURL,
+		CABundle:           creds.Endpoint.CACertBundle,
+		AuthType:           creds.AuthType,
+		CreatedAt:          creds.CreatedAt,
+		UpdatedAt:          creds.UpdatedAt,
+		ForgeType:          creds.Endpoint.EndpointType,
+		Endpoint:           ep,
+		CredentialsPayload: data,
+	}
+
+	for _, repo := range creds.Repositories {
+		commonRepo, err := s.sqlToCommonRepository(repo, false)
+		if err != nil {
+			return params.ForgeCredentials{}, fmt.Errorf("error converting forgejo repository: %w", err)
+		}
+		commonCreds.Repositories = append(commonCreds.Repositories, commonRepo)
+	}
+
+	for _, org := range creds.Organizations {
+		commonOrg, err := s.sqlToCommonOrganization(org, false)
+		if err != nil {
+			return params.ForgeCredentials{}, fmt.Errorf("error converting forgejo organization: %w", err)
+		}
+		commonCreds.Organizations = append(commonCreds.Organizations, commonOrg)
+	}
+
+	return commonCreds, nil
+}
+
 func (s *sqlDatabase) sqlToCommonGithubEndpoint(ep GithubEndpoint) (params.ForgeEndpoint, error) {
 	ret := params.ForgeEndpoint{
 		Name:          ep.Name,
@@ -1249,6 +1330,13 @@ func (s *sqlDatabase) sqlToCommonGithubEndpoint(ep GithubEndpoint) (params.Forge
 		ret.UseInternalToolsMetadata = &ep.UseInternalToolsMetadata
 		if ep.ToolsMetadataURL == "" {
 			ret.ToolsMetadataURL = appdefaults.GiteaRunnerReleasesURL
+		} else {
+			ret.ToolsMetadataURL = ep.ToolsMetadataURL
+		}
+	case params.ForgejoEndpointType:
+		ret.UseInternalToolsMetadata = &ep.UseInternalToolsMetadata
+		if ep.ToolsMetadataURL == "" {
+			ret.ToolsMetadataURL = appdefaults.ForgejoRunnerReleasesURL
 		} else {
 			ret.ToolsMetadataURL = ep.ToolsMetadataURL
 		}
@@ -1312,6 +1400,8 @@ func (s *sqlDatabase) fetchCredentialsByType(ctx context.Context, tx *gorm.DB, c
 		return s.getGithubCredentialsByName(ctx, tx, credentialsName, false)
 	case params.GiteaEndpointType:
 		return s.getGiteaCredentialsByName(ctx, tx, credentialsName, false)
+	case params.ForgejoEndpointType:
+		return s.getForgejoCredentialsByName(ctx, tx, credentialsName, false)
 	default:
 		return nil, runnerErrors.NewBadRequestError("unsupported endpoint type: %s", forgeType)
 	}
@@ -1346,45 +1436,84 @@ func (s *sqlDatabase) updateEntityCredentials(ctx context.Context, tx *gorm.DB, 
 		return runnerErrors.NewBadRequestError("endpoint mismatch")
 	}
 
-	// Add the appropriate credentials field to updates based on endpoint type
-	// Only add if the credentials ID has changed
-	credID := creds.GetID()
-	switch forgeType {
-	case params.GithubEndpointType:
-		// Check current credentials ID based on entity type
-		switch e := entity.(type) {
-		case *Repository:
-			if e.CredentialsID == nil || *e.CredentialsID != credID {
-				updates["credentials_id"] = credID
-			}
-		case *Organization:
-			if e.CredentialsID == nil || *e.CredentialsID != credID {
-				updates["credentials_id"] = credID
-			}
-		case *Enterprise:
-			if e.CredentialsID == nil || *e.CredentialsID != credID {
-				updates["credentials_id"] = credID
-			}
-		}
-	case params.GiteaEndpointType:
-		switch e := entity.(type) {
-		case *Repository:
-			if e.GiteaCredentialsID == nil || *e.GiteaCredentialsID != credID {
-				updates["gitea_credentials_id"] = credID
-			}
-		case *Organization:
-			if e.GiteaCredentialsID == nil || *e.GiteaCredentialsID != credID {
-				updates["gitea_credentials_id"] = credID
-			}
-		case *ForgeInstance:
-			if e.GiteaCredentialsID == nil || *e.GiteaCredentialsID != credID {
-				updates["gitea_credentials_id"] = credID
-			}
-		}
-	default:
-		return runnerErrors.NewBadRequestError("unsupported endpoint type: %s", forgeType)
+	// Add the appropriate credentials field to updates based on endpoint type.
+	// Only add if the credentials ID has changed.
+	return applyCredentialsUpdate(entity, forgeType, creds.GetID(), updates)
+}
+
+// applyCredentialsUpdate adds the credentials foreign key matching forgeType to
+// the updates map. The key is only added if the entity references a different
+// credentials ID, and only for entity types that can hold credentials of that
+// forge type.
+func applyCredentialsUpdate(entity ForgeEntity, forgeType params.EndpointType, credID uint, updates map[string]interface{}) error {
+	column, err := credentialsColumn(forgeType)
+	if err != nil {
+		return err
+	}
+
+	currentID, supported := entityCredentialsID(entity, forgeType)
+	if !supported {
+		// The entity cannot hold credentials of this forge type.
+		return nil
+	}
+	if currentID == nil || *currentID != credID {
+		updates[column] = credID
 	}
 	return nil
+}
+
+// credentialsColumn returns the name of the column holding the foreign key to
+// credentials of the given forge type.
+func credentialsColumn(forgeType params.EndpointType) (string, error) {
+	switch forgeType {
+	case params.GithubEndpointType:
+		return "credentials_id", nil
+	case params.GiteaEndpointType:
+		return "gitea_credentials_id", nil
+	case params.ForgejoEndpointType:
+		return "forgejo_credentials_id", nil
+	default:
+		return "", runnerErrors.NewBadRequestError("unsupported endpoint type: %s", forgeType)
+	}
+}
+
+// entityCredentialsID returns the ID of the credentials of the given forge type
+// that the entity currently references. It is nil when no credentials of that
+// type are set. supported is false when the entity cannot hold credentials of
+// that forge type at all.
+func entityCredentialsID(entity ForgeEntity, forgeType params.EndpointType) (id *uint, supported bool) {
+	switch e := entity.(type) {
+	case *Repository:
+		switch forgeType {
+		case params.GithubEndpointType:
+			return e.CredentialsID, true
+		case params.GiteaEndpointType:
+			return e.GiteaCredentialsID, true
+		case params.ForgejoEndpointType:
+			return e.ForgejoCredentialsID, true
+		}
+	case *Organization:
+		switch forgeType {
+		case params.GithubEndpointType:
+			return e.CredentialsID, true
+		case params.GiteaEndpointType:
+			return e.GiteaCredentialsID, true
+		case params.ForgejoEndpointType:
+			return e.ForgejoCredentialsID, true
+		}
+	case *Enterprise:
+		if forgeType == params.GithubEndpointType {
+			return e.CredentialsID, true
+		}
+	case *ForgeInstance:
+		switch forgeType {
+		case params.GiteaEndpointType:
+			return e.GiteaCredentialsID, true
+		case params.ForgejoEndpointType:
+			return e.ForgejoCredentialsID, true
+		}
+	}
+	return nil, false
 }
 
 func (s *sqlDatabase) SetEntityPoolManagerStatus(ctx context.Context, entity params.ForgeEntity, param params.PoolManagerStatus) error {

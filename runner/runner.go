@@ -83,14 +83,15 @@ func NewRunner(ctx context.Context, cfg config.Config, db dbCommon.Store, token 
 		forgeInstances: map[string]common.PoolManager{},
 	}
 	runner := &Runner{
-		ctx:             ctx,
-		config:          cfg,
-		store:           db,
-		tokenGetter:     token,
-		poolManagerCtrl: poolManagerCtrl,
-		providers:       providers,
-		backoff:         workersCommon.NewBackoff(workersCommon.DefaultBackoffConfig()),
-		failedEntities:  make(map[string]failedEntity),
+		ctx:                 ctx,
+		config:              cfg,
+		store:               db,
+		tokenGetter:         token,
+		poolManagerCtrl:     poolManagerCtrl,
+		providers:           providers,
+		backoff:             workersCommon.NewBackoff(workersCommon.DefaultBackoffConfig()),
+		failedEntities:      make(map[string]failedEntity),
+		runnerRegistrations: make(map[string]params.RunnerRegistration),
 	}
 
 	runner.loadReposOrgsAndEnterprises()
@@ -299,6 +300,13 @@ type Runner struct {
 	orgsLoaded           bool
 	enterprisesLoaded    bool
 	forgeInstancesLoaded bool
+
+	// runnerRegistrations caches the runner pre-registrations handed out to
+	// instances, keyed by instance name. Pre-registering a runner is not
+	// idempotent on the forge side (every call creates a new runner entry),
+	// so retries of the instance bootstrap must get the same registration.
+	runnerRegistrationsMux sync.Mutex
+	runnerRegistrations    map[string]params.RunnerRegistration
 }
 
 // validateReleasesURL fetches a garm-agent releases URL and checks that it
@@ -959,6 +967,8 @@ func (r *Runner) findEndpointForJob(job params.WorkflowJob, forgeType params.End
 		endpoints, err = r.store.ListGithubEndpoints(r.ctx)
 	case params.GiteaEndpointType:
 		endpoints, err = r.store.ListGiteaEndpoints(r.ctx)
+	case params.ForgejoEndpointType:
+		endpoints, err = r.store.ListForgejoEndpoints(r.ctx)
 	default:
 		return params.ForgeEndpoint{}, runnerErrors.NewBadRequestError("unknown forge type %s", forgeType)
 	}
@@ -977,6 +987,49 @@ func (r *Runner) findEndpointForJob(job params.WorkflowJob, forgeType params.End
 	return params.ForgeEndpoint{}, runnerErrors.NewNotFoundError("no endpoint found for job")
 }
 
+// findPoolManagerForForgejoJob resolves the pool manager a Forgejo workflow
+// job belongs to. Forgejo does not send an installation target type header,
+// so the hook target type cannot be read off the webhook request. Entities
+// are tried in order: the repository the job belongs to, its owner (an
+// organization or a user managed as a repo-less org is not a thing in GARM,
+// so this covers org pools) and finally the forge instance itself. The
+// branch that matches is logged to make misrouted hooks easy to spot.
+func (r *Runner) findPoolManagerForForgejoJob(job params.WorkflowJob, endpoint params.ForgeEndpoint) (common.PoolManager, error) {
+	owner := job.Repository.Owner.Login
+	name := job.Repository.Name
+
+	poolManager, err := r.findRepoPoolManager(owner, name, endpoint.Name)
+	if err == nil {
+		slog.DebugContext(r.ctx, "resolved forgejo hook target",
+			"target", "repository",
+			"repo_owner", util.SanitizeLogEntry(owner),
+			"repo_name", util.SanitizeLogEntry(name),
+			"endpoint", endpoint.Name)
+		return poolManager, nil
+	}
+
+	orgName := job.GetOrgName(params.ForgejoEndpointType)
+	poolManager, orgErr := r.findOrgPoolManager(orgName, endpoint.Name)
+	if orgErr == nil {
+		slog.DebugContext(r.ctx, "resolved forgejo hook target",
+			"target", "organization",
+			"organization", util.SanitizeLogEntry(orgName),
+			"endpoint", endpoint.Name)
+		return poolManager, nil
+	}
+
+	poolManager, instanceErr := r.findForgeInstancePoolManager(endpoint.Name)
+	if instanceErr == nil {
+		slog.DebugContext(r.ctx, "resolved forgejo hook target",
+			"target", "forge_instance",
+			"endpoint", endpoint.Name)
+		return poolManager, nil
+	}
+
+	return nil, fmt.Errorf(
+		"no pool manager found for forgejo job (repo: %w, org: %v, instance: %v)", err, orgErr, instanceErr)
+}
+
 func (r *Runner) DispatchWorkflowJob(hookTargetType, signature string, forgeType params.EndpointType, jobData []byte) error {
 	if len(jobData) == 0 {
 		slog.ErrorContext(r.ctx, "missing job data")
@@ -984,7 +1037,17 @@ func (r *Runner) DispatchWorkflowJob(hookTargetType, signature string, forgeType
 	}
 
 	var job params.WorkflowJob
-	if err := json.Unmarshal(jobData, &job); err != nil {
+	if forgeType == params.ForgejoEndpointType {
+		// Forgejo workflow job payloads are not compatible with the GitHub
+		// ones. Parse the raw payload and normalize it. The raw body is kept
+		// for signature validation below.
+		var forgejoJob params.ForgejoWorkflowJob
+		if err := json.Unmarshal(jobData, &forgejoJob); err != nil {
+			slog.ErrorContext(r.ctx, "failed to unmarshal forgejo job data", "error", err)
+			return fmt.Errorf("invalid job data %s: %w", err, runnerErrors.ErrBadRequest)
+		}
+		job = forgejoJob.Normalize()
+	} else if err := json.Unmarshal(jobData, &job); err != nil {
 		slog.ErrorContext(r.ctx, "failed to unmarshal job data", "error", err)
 		return fmt.Errorf("invalid job data %s: %w", err, runnerErrors.ErrBadRequest)
 	}
@@ -1023,6 +1086,15 @@ func (r *Runner) DispatchWorkflowJob(hookTargetType, signature string, forgeType
 			"endpoint", endpoint.Name)
 		poolManager, err = r.findForgeInstancePoolManager(endpoint.Name)
 	default:
+		if forgeType == params.ForgejoEndpointType {
+			// Forgejo does not send an installation target type header, so
+			// the entity the hook was meant for cannot be read off the
+			// request. Resolve it by walking the known entities: the repo the
+			// job belongs to, then its owner (org or user), then the forge
+			// instance itself.
+			poolManager, err = r.findPoolManagerForForgejoJob(job, endpoint)
+			break
+		}
 		return runnerErrors.NewBadRequestError("cannot handle hook target type %s", hookTargetType)
 	}
 

@@ -36,7 +36,12 @@ const (
 
 // WorkflowJob holds the payload sent by github when a workload_job is sent.
 type WorkflowJob struct {
-	Action      string `json:"action"`
+	Action string `json:"action"`
+	// Handle is the Forgejo job handle. Forgejo assigns a unique handle to
+	// every job attempt, which can be passed to "forgejo-runner one-job
+	// --handle" to bind a runner to that specific attempt. It is empty on
+	// forges that don't expose such an identifier (GitHub).
+	Handle      string `json:"handle,omitempty"`
 	WorkflowJob struct {
 		ID          int64     `json:"id"`
 		RunID       int64     `json:"run_id"`
@@ -221,10 +226,17 @@ type WorkflowJob struct {
 }
 
 func (w WorkflowJob) GetOrgName(forgeType EndpointType) string {
-	if forgeType == GiteaEndpointType {
+	switch forgeType {
+	case GiteaEndpointType:
 		return w.Organization.Name
+	case ForgejoEndpointType:
+		// Forgejo payloads have no organization object. The owner of the
+		// repository (which may be an organization) is normalized into
+		// Organization.Login by ForgejoWorkflowJob.Normalize().
+		return w.Organization.Login
+	default:
+		return w.Organization.Login
 	}
-	return w.Organization.Login
 }
 
 type RunnerSetting struct {

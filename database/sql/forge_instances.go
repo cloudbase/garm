@@ -34,8 +34,8 @@ func (s *sqlDatabase) CreateForgeInstance(ctx context.Context, endpointName stri
 	if webhookSecret == "" {
 		return params.ForgeInstance{}, errors.New("creating forge instance: missing secret")
 	}
-	if credentials.ForgeType != params.GiteaEndpointType {
-		return params.ForgeInstance{}, fmt.Errorf("forge instances are only supported for gitea endpoints: %w", runnerErrors.ErrBadRequest)
+	if credentials.ForgeType != params.GiteaEndpointType && credentials.ForgeType != params.ForgejoEndpointType {
+		return params.ForgeInstance{}, fmt.Errorf("forge instances are only supported for gitea and forgejo endpoints: %w", runnerErrors.ErrBadRequest)
 	}
 	if credentials.Endpoint.Name != endpointName {
 		return params.ForgeInstance{}, fmt.Errorf("credentials endpoint %q does not match requested endpoint %q: %w", credentials.Endpoint.Name, endpointName, runnerErrors.ErrBadRequest)
@@ -57,7 +57,12 @@ func (s *sqlDatabase) CreateForgeInstance(ctx context.Context, endpointName stri
 		AgentMode:        agentMode,
 	}
 	err = s.conn.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		newForgeInstance.GiteaCredentialsID = &credentials.ID
+		switch credentials.ForgeType {
+		case params.GiteaEndpointType:
+			newForgeInstance.GiteaCredentialsID = &credentials.ID
+		case params.ForgejoEndpointType:
+			newForgeInstance.ForgejoCredentialsID = &credentials.ID
+		}
 		newForgeInstance.EndpointName = &endpointName
 
 		q := tx.Create(&newForgeInstance)
@@ -96,6 +101,8 @@ func (s *sqlDatabase) GetForgeInstanceByID(ctx context.Context, forgeInstanceID 
 		"Pools",
 		"GiteaCredentials",
 		"GiteaCredentials.Endpoint",
+		"ForgejoCredentials",
+		"ForgejoCredentials.Endpoint",
 		"Endpoint",
 		"Events",
 	}
@@ -116,6 +123,8 @@ func (s *sqlDatabase) ListForgeInstances(ctx context.Context, filter params.Forg
 	q := s.conn.WithContext(ctx).
 		Preload("GiteaCredentials").
 		Preload("GiteaCredentials.Endpoint").
+		Preload("ForgejoCredentials").
+		Preload("ForgejoCredentials.Endpoint").
 		Preload("Endpoint")
 	if filter.Endpoint != "" {
 		q = q.Where("endpoint_name = ?", filter.Endpoint)

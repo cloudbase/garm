@@ -239,6 +239,26 @@ func (a *APIController) InstanceGithubRegistrationTokenHandler(w http.ResponseWr
 	}
 }
 
+// InstanceRunnerRegistrationHandler pre-registers a runner for the calling
+// instance and returns its credentials as JSON. Used instead of the
+// registration token flow on forges that support creating runners via their
+// API (Forgejo).
+func (a *APIController) InstanceRunnerRegistrationHandler(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+
+	registration, err := a.r.GetInstanceRunnerRegistration(ctx)
+	if err != nil {
+		handleError(ctx, w, err)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	if err := json.NewEncoder(w).Encode(registration); err != nil {
+		slog.With(slog.Any("error", err)).ErrorContext(ctx, "failed to encode response")
+	}
+}
+
 func (a *APIController) JITCredentialsFileHandler(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	vars := mux.Vars(r)

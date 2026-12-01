@@ -9,7 +9,7 @@
 	import { eagerCache } from '$lib/stores/eager-cache.js';
 
 	export let endpointName: string;
-	export let forgeType: 'github' | 'gitea' | '';
+	export let forgeType: 'github' | 'gitea' | 'forgejo' | '';
 	export let credentialsName: string;
 
 	const dispatch = createEventDispatcher<{
@@ -141,7 +141,7 @@
 					endpoint_name: endpointName,
 					credentials_name: credentialsName,
 					webhook_secret: webhookSecret,
-					forge_type: 'gitea',
+					forge_type: forgeType,
 					pool_balancer_type: poolBalancerType,
 					agent_mode: agentMode
 				};

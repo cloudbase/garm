@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { createEventDispatcher, onMount } from 'svelte';
 	import { garmApi } from '$lib/api/client.js';
-	import type { ForgeCredentials, CreateGithubCredentialsParams, CreateGiteaCredentialsParams } from '$lib/api/generated/api.js';
+	import type { ForgeCredentials, CreateGithubCredentialsParams, CreateGiteaCredentialsParams, CreateForgejoCredentialsParams } from '$lib/api/generated/api.js';
 	import Badge from '../Badge.svelte';
 	import CredentialsForm from '../forms/CredentialsForm.svelte';
 	import { eagerCacheManager } from '$lib/stores/eager-cache.js';
@@ -12,7 +12,7 @@
 	const AuthType = { PAT: 'pat', APP: 'app' } as const;
 
 	export let endpointName: string;
-	export let forgeType: 'github' | 'gitea' | '';
+	export let forgeType: 'github' | 'gitea' | 'forgejo' | '';
 	export let credentialsName: string = '';
 
 	const dispatch = createEventDispatcher<{
@@ -103,6 +103,15 @@
 					githubParams.pat = {};
 				}
 				await garmApi.createGithubCredentials(githubParams);
+			} else if (forgeType === 'forgejo') {
+				const forgejoParams: CreateForgejoCredentialsParams = {
+					name: formData.name.trim(),
+					description: formData.description.trim(),
+					endpoint: endpointName,
+					auth_type: AuthType.PAT,
+					pat: { oauth2_token: formData.oauth2_token.trim() }
+				};
+				await garmApi.createForgejoCredentials(forgejoParams);
 			} else {
 				const giteaParams: CreateGiteaCredentialsParams = {
 					name: formData.name.trim(),

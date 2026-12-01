@@ -54,27 +54,80 @@ type ClientOption func(*runtime.ClientOperation)
 
 // ClientService is the interface for Client methods
 type ClientService interface {
+	CreateForgejoEndpoint(params *CreateForgejoEndpointParams, authInfo runtime.ClientAuthInfoWriter, opts ...ClientOption) (*CreateForgejoEndpointOK, error)
+
 	CreateGiteaEndpoint(params *CreateGiteaEndpointParams, authInfo runtime.ClientAuthInfoWriter, opts ...ClientOption) (*CreateGiteaEndpointOK, error)
 
 	CreateGithubEndpoint(params *CreateGithubEndpointParams, authInfo runtime.ClientAuthInfoWriter, opts ...ClientOption) (*CreateGithubEndpointOK, error)
+
+	DeleteForgejoEndpoint(params *DeleteForgejoEndpointParams, authInfo runtime.ClientAuthInfoWriter, opts ...ClientOption) error
 
 	DeleteGiteaEndpoint(params *DeleteGiteaEndpointParams, authInfo runtime.ClientAuthInfoWriter, opts ...ClientOption) error
 
 	DeleteGithubEndpoint(params *DeleteGithubEndpointParams, authInfo runtime.ClientAuthInfoWriter, opts ...ClientOption) error
 
+	GetForgejoEndpoint(params *GetForgejoEndpointParams, authInfo runtime.ClientAuthInfoWriter, opts ...ClientOption) (*GetForgejoEndpointOK, error)
+
 	GetGiteaEndpoint(params *GetGiteaEndpointParams, authInfo runtime.ClientAuthInfoWriter, opts ...ClientOption) (*GetGiteaEndpointOK, error)
 
 	GetGithubEndpoint(params *GetGithubEndpointParams, authInfo runtime.ClientAuthInfoWriter, opts ...ClientOption) (*GetGithubEndpointOK, error)
 
+	ListForgejoEndpoints(params *ListForgejoEndpointsParams, authInfo runtime.ClientAuthInfoWriter, opts ...ClientOption) (*ListForgejoEndpointsOK, error)
+
 	ListGiteaEndpoints(params *ListGiteaEndpointsParams, authInfo runtime.ClientAuthInfoWriter, opts ...ClientOption) (*ListGiteaEndpointsOK, error)
 
 	ListGithubEndpoints(params *ListGithubEndpointsParams, authInfo runtime.ClientAuthInfoWriter, opts ...ClientOption) (*ListGithubEndpointsOK, error)
+
+	UpdateForgejoEndpoint(params *UpdateForgejoEndpointParams, authInfo runtime.ClientAuthInfoWriter, opts ...ClientOption) (*UpdateForgejoEndpointOK, error)
 
 	UpdateGiteaEndpoint(params *UpdateGiteaEndpointParams, authInfo runtime.ClientAuthInfoWriter, opts ...ClientOption) (*UpdateGiteaEndpointOK, error)
 
 	UpdateGithubEndpoint(params *UpdateGithubEndpointParams, authInfo runtime.ClientAuthInfoWriter, opts ...ClientOption) (*UpdateGithubEndpointOK, error)
 
 	SetTransport(transport runtime.ClientTransport)
+}
+
+/*
+CreateForgejoEndpoint creates a forgejo endpoint
+*/
+func (a *Client) CreateForgejoEndpoint(params *CreateForgejoEndpointParams, authInfo runtime.ClientAuthInfoWriter, opts ...ClientOption) (*CreateForgejoEndpointOK, error) {
+	// NOTE: parameters are not validated before sending
+	if params == nil {
+		params = NewCreateForgejoEndpointParams()
+	}
+	op := &runtime.ClientOperation{
+		ID:                 "CreateForgejoEndpoint",
+		Method:             "POST",
+		PathPattern:        "/forgejo/endpoints",
+		ProducesMediaTypes: []string{"application/json"},
+		ConsumesMediaTypes: []string{"application/json"},
+		Schemes:            []string{"http"},
+		Params:             params,
+		Reader:             &CreateForgejoEndpointReader{formats: a.formats},
+		AuthInfo:           authInfo,
+		Context:            params.Context,
+		Client:             params.HTTPClient,
+	}
+	for _, opt := range opts {
+		opt(op)
+	}
+	result, err := a.transport.Submit(op)
+	if err != nil {
+		return nil, err
+	}
+
+	// only one success response has to be checked
+	success, ok := result.(*CreateForgejoEndpointOK)
+	if ok {
+		return success, nil
+	}
+
+	// unexpected success response.
+	//
+	// a default response is provided: fill this and return an error
+	unexpectedSuccess := result.(*CreateForgejoEndpointDefault)
+
+	return nil, runtime.NewAPIError("unexpected success response: content available as default response in error", unexpectedSuccess, unexpectedSuccess.Code())
 }
 
 /*
@@ -164,6 +217,39 @@ func (a *Client) CreateGithubEndpoint(params *CreateGithubEndpointParams, authIn
 }
 
 /*
+DeleteForgejoEndpoint deletes a forgejo endpoint
+*/
+func (a *Client) DeleteForgejoEndpoint(params *DeleteForgejoEndpointParams, authInfo runtime.ClientAuthInfoWriter, opts ...ClientOption) error {
+	// NOTE: parameters are not validated before sending
+	if params == nil {
+		params = NewDeleteForgejoEndpointParams()
+	}
+	op := &runtime.ClientOperation{
+		ID:                 "DeleteForgejoEndpoint",
+		Method:             "DELETE",
+		PathPattern:        "/forgejo/endpoints/{name}",
+		ProducesMediaTypes: []string{"application/json"},
+		ConsumesMediaTypes: []string{"application/json"},
+		Schemes:            []string{"http"},
+		Params:             params,
+		Reader:             &DeleteForgejoEndpointReader{formats: a.formats},
+		AuthInfo:           authInfo,
+		Context:            params.Context,
+		Client:             params.HTTPClient,
+	}
+	for _, opt := range opts {
+		opt(op)
+	}
+	_, err := a.transport.Submit(op)
+	if err != nil {
+		return err
+	}
+	// no success response is defined: return nil
+
+	return nil
+}
+
+/*
 DeleteGiteaEndpoint deletes a gitea endpoint
 */
 func (a *Client) DeleteGiteaEndpoint(params *DeleteGiteaEndpointParams, authInfo runtime.ClientAuthInfoWriter, opts ...ClientOption) error {
@@ -227,6 +313,49 @@ func (a *Client) DeleteGithubEndpoint(params *DeleteGithubEndpointParams, authIn
 	// no success response is defined: return nil
 
 	return nil
+}
+
+/*
+GetForgejoEndpoint gets a forgejo endpoint
+*/
+func (a *Client) GetForgejoEndpoint(params *GetForgejoEndpointParams, authInfo runtime.ClientAuthInfoWriter, opts ...ClientOption) (*GetForgejoEndpointOK, error) {
+	// NOTE: parameters are not validated before sending
+	if params == nil {
+		params = NewGetForgejoEndpointParams()
+	}
+	op := &runtime.ClientOperation{
+		ID:                 "GetForgejoEndpoint",
+		Method:             "GET",
+		PathPattern:        "/forgejo/endpoints/{name}",
+		ProducesMediaTypes: []string{"application/json"},
+		ConsumesMediaTypes: []string{"application/json"},
+		Schemes:            []string{"http"},
+		Params:             params,
+		Reader:             &GetForgejoEndpointReader{formats: a.formats},
+		AuthInfo:           authInfo,
+		Context:            params.Context,
+		Client:             params.HTTPClient,
+	}
+	for _, opt := range opts {
+		opt(op)
+	}
+	result, err := a.transport.Submit(op)
+	if err != nil {
+		return nil, err
+	}
+
+	// only one success response has to be checked
+	success, ok := result.(*GetForgejoEndpointOK)
+	if ok {
+		return success, nil
+	}
+
+	// unexpected success response.
+	//
+	// a default response is provided: fill this and return an error
+	unexpectedSuccess := result.(*GetForgejoEndpointDefault)
+
+	return nil, runtime.NewAPIError("unexpected success response: content available as default response in error", unexpectedSuccess, unexpectedSuccess.Code())
 }
 
 /*
@@ -316,6 +445,49 @@ func (a *Client) GetGithubEndpoint(params *GetGithubEndpointParams, authInfo run
 }
 
 /*
+ListForgejoEndpoints lists all forgejo endpoints
+*/
+func (a *Client) ListForgejoEndpoints(params *ListForgejoEndpointsParams, authInfo runtime.ClientAuthInfoWriter, opts ...ClientOption) (*ListForgejoEndpointsOK, error) {
+	// NOTE: parameters are not validated before sending
+	if params == nil {
+		params = NewListForgejoEndpointsParams()
+	}
+	op := &runtime.ClientOperation{
+		ID:                 "ListForgejoEndpoints",
+		Method:             "GET",
+		PathPattern:        "/forgejo/endpoints",
+		ProducesMediaTypes: []string{"application/json"},
+		ConsumesMediaTypes: []string{"application/json"},
+		Schemes:            []string{"http"},
+		Params:             params,
+		Reader:             &ListForgejoEndpointsReader{formats: a.formats},
+		AuthInfo:           authInfo,
+		Context:            params.Context,
+		Client:             params.HTTPClient,
+	}
+	for _, opt := range opts {
+		opt(op)
+	}
+	result, err := a.transport.Submit(op)
+	if err != nil {
+		return nil, err
+	}
+
+	// only one success response has to be checked
+	success, ok := result.(*ListForgejoEndpointsOK)
+	if ok {
+		return success, nil
+	}
+
+	// unexpected success response.
+	//
+	// a default response is provided: fill this and return an error
+	unexpectedSuccess := result.(*ListForgejoEndpointsDefault)
+
+	return nil, runtime.NewAPIError("unexpected success response: content available as default response in error", unexpectedSuccess, unexpectedSuccess.Code())
+}
+
+/*
 ListGiteaEndpoints lists all gitea endpoints
 */
 func (a *Client) ListGiteaEndpoints(params *ListGiteaEndpointsParams, authInfo runtime.ClientAuthInfoWriter, opts ...ClientOption) (*ListGiteaEndpointsOK, error) {
@@ -397,6 +569,49 @@ func (a *Client) ListGithubEndpoints(params *ListGithubEndpointsParams, authInfo
 	//
 	// a default response is provided: fill this and return an error
 	unexpectedSuccess := result.(*ListGithubEndpointsDefault)
+
+	return nil, runtime.NewAPIError("unexpected success response: content available as default response in error", unexpectedSuccess, unexpectedSuccess.Code())
+}
+
+/*
+UpdateForgejoEndpoint updates a forgejo endpoint
+*/
+func (a *Client) UpdateForgejoEndpoint(params *UpdateForgejoEndpointParams, authInfo runtime.ClientAuthInfoWriter, opts ...ClientOption) (*UpdateForgejoEndpointOK, error) {
+	// NOTE: parameters are not validated before sending
+	if params == nil {
+		params = NewUpdateForgejoEndpointParams()
+	}
+	op := &runtime.ClientOperation{
+		ID:                 "UpdateForgejoEndpoint",
+		Method:             "PUT",
+		PathPattern:        "/forgejo/endpoints/{name}",
+		ProducesMediaTypes: []string{"application/json"},
+		ConsumesMediaTypes: []string{"application/json"},
+		Schemes:            []string{"http"},
+		Params:             params,
+		Reader:             &UpdateForgejoEndpointReader{formats: a.formats},
+		AuthInfo:           authInfo,
+		Context:            params.Context,
+		Client:             params.HTTPClient,
+	}
+	for _, opt := range opts {
+		opt(op)
+	}
+	result, err := a.transport.Submit(op)
+	if err != nil {
+		return nil, err
+	}
+
+	// only one success response has to be checked
+	success, ok := result.(*UpdateForgejoEndpointOK)
+	if ok {
+		return success, nil
+	}
+
+	// unexpected success response.
+	//
+	// a default response is provided: fill this and return an error
+	unexpectedSuccess := result.(*UpdateForgejoEndpointDefault)
 
 	return nil, runtime.NewAPIError("unexpected success response: content available as default response in error", unexpectedSuccess, unexpectedSuccess.Code())
 }

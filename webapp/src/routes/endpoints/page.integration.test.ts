@@ -133,7 +133,7 @@ describe('Comprehensive Integration Tests for Endpoints Page', () => {
 			expect(screen.getByRole('heading', { name: 'Endpoints' })).toBeInTheDocument();
 			
 			// Should render page description
-			expect(screen.getByText(/Manage your GitHub and Gitea endpoints/i)).toBeInTheDocument();
+			expect(screen.getByText(/Manage your GitHub, Gitea and Forgejo endpoints/i)).toBeInTheDocument();
 		});
 
 		it('should display endpoints data in the table', async () => {
@@ -319,7 +319,7 @@ describe('Comprehensive Integration Tests for Endpoints Page', () => {
 			}, { timeout: 1000 });
 
 			// Component should handle data loading properly through the cache system
-			expect(screen.getByText(/Manage your GitHub and Gitea endpoints/i)).toBeInTheDocument();
+			expect(screen.getByText(/Manage your GitHub, Gitea and Forgejo endpoints/i)).toBeInTheDocument();
 		});
 
 		it('should handle API errors and display error state', async () => {
@@ -512,7 +512,7 @@ describe('Comprehensive Integration Tests for Endpoints Page', () => {
 			});
 			
 			// Data flow should be properly integrated through the eager cache system
-			expect(screen.getByText(/Manage your GitHub and Gitea endpoints/i)).toBeInTheDocument();
+			expect(screen.getByText(/Manage your GitHub, Gitea and Forgejo endpoints/i)).toBeInTheDocument();
 		});
 
 		it('should maintain consistent state across components', async () => {
