@@ -36,6 +36,7 @@ import (
 	"github.com/cloudbase/garm/apiserver/controllers"
 	"github.com/cloudbase/garm/apiserver/routers"
 	"github.com/cloudbase/garm/auth"
+	garmCache "github.com/cloudbase/garm/cache"
 	"github.com/cloudbase/garm/config"
 	"github.com/cloudbase/garm/database"
 	dbCommon "github.com/cloudbase/garm/database/common"
@@ -240,6 +241,7 @@ func buildHTTPServer(ctx context.Context, cfg *config.Config, comp *serverCompon
 		return nil, nil, fmt.Errorf("creating API controller: %w", err)
 	}
 
+	auth.CachedScaleSetLookup = garmCache.GetScaleSetByID
 	instanceMiddleware, err := auth.NewInstanceMiddleware(comp.db, cfg.JWTAuth)
 	if err != nil {
 		return nil, nil, fmt.Errorf("creating instance middleware: %w", err)
