@@ -50,6 +50,13 @@ const (
 	// GiteaRunnerMinimumVersion is the minimum version we need in order to support ephemeral runners.
 	GiteaRunnerMinimumVersion = "v0.2.12"
 
+	// ForgejoRunnerReleasesURL is the public API URL that returns a json of all
+	// forgejo-runner releases.
+	ForgejoRunnerReleasesURL = "https://code.forgejo.org/api/v1/repos/forgejo/runner/releases"
+	// ForgejoRunnerMinimumVersion is the minimum forgejo-runner version we
+	// need in order to support one-job mode and ephemeral runners.
+	ForgejoRunnerMinimumVersion = "v12.8.0"
+
 	// GARM agent releases URL
 	GARMAgentDefaultReleasesURL = "https://api.github.com/repos/cloudbase/garm-agent/releases"
 )

@@ -134,6 +134,10 @@
 						forgeVariant = 'green';
 						forgeText = 'Gitea';
 						break;
+					case 'forgejo':
+						forgeVariant = 'orange';
+						forgeText = 'Forgejo';
+						break;
 					default:
 						forgeVariant = 'secondary';
 						forgeText = statusValue || 'Unknown';

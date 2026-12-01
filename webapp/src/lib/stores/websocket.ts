@@ -13,6 +13,7 @@ export type EntityType =
 	| 'controller'
 	| 'github_credentials'
 	| 'gitea_credentials'
+	| 'forgejo_credentials'
 	| 'github_endpoint'
 	| 'scaleset'
 	| 'template'

@@ -284,19 +284,19 @@ func (s *MetadataTestSuite) TestGetLabelsForInstance() {
 	// Test with regular instance
 	// Since we can't easily set up the cache in tests, labels might be empty
 	// but the function should not panic
-	labels := getLabelsForInstance(s.Fixtures.TestInstance)
+	labels := getLabelsForInstance(s.Fixtures.TestInstance, params.GiteaEndpointType)
 	s.Require().NotNil(labels) // Should return a slice, even if empty
 
 	// Test with JIT instance (should return empty labels)
 	jitInstance := s.Fixtures.TestInstance
 	jitInstance.JitConfiguration = map[string]string{"test": "config"}
-	jitLabels := getLabelsForInstance(jitInstance)
+	jitLabels := getLabelsForInstance(jitInstance, params.GiteaEndpointType)
 	s.Require().Empty(jitLabels)
 
 	// Test with scale set instance (should return empty labels)
 	scaleSetInstance := s.Fixtures.TestInstance
 	scaleSetInstance.ScaleSetID = 123
-	scaleSetLabels := getLabelsForInstance(scaleSetInstance)
+	scaleSetLabels := getLabelsForInstance(scaleSetInstance, params.GiteaEndpointType)
 	s.Require().Empty(scaleSetLabels)
 }
 
@@ -1348,7 +1348,7 @@ func (s *MetadataTestSuite) TestGetLabelsForInstanceWithCache() {
 	// This test would require setting up the cache properly
 	// For now, we test that it doesn't panic with empty cache
 	instance := s.Fixtures.TestInstance
-	labels := getLabelsForInstance(instance)
+	labels := getLabelsForInstance(instance, params.GiteaEndpointType)
 	s.Require().NotNil(labels)
 }
 
@@ -1359,7 +1359,7 @@ func (s *MetadataTestSuite) TestGetLabelsForInstanceWithScaleSetAndJIT() {
 	instance.ScaleSetID = 123
 	instance.JitConfiguration = map[string]string{"test": "config"}
 
-	labels := getLabelsForInstance(instance)
+	labels := getLabelsForInstance(instance, params.GiteaEndpointType)
 	s.Require().Empty(labels)
 }
 

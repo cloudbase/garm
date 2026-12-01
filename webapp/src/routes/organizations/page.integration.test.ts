@@ -114,7 +114,7 @@ describe('Comprehensive Integration Tests for Organizations Page', () => {
 
 			// Verify page title and header
 			expect(screen.getByText('Organizations')).toBeInTheDocument();
-			expect(screen.getByText('Manage GitHub and Gitea organizations')).toBeInTheDocument();
+			expect(screen.getByText('Manage GitHub, Gitea and Forgejo organizations')).toBeInTheDocument();
 
 			// Verify all organizations are rendered (use getAllByText for duplicates)
 			expect(screen.getAllByText('test-org')[0]).toBeInTheDocument();
@@ -320,7 +320,7 @@ describe('Comprehensive Integration Tests for Organizations Page', () => {
 
 			// Component should still render basic structure during loading
 			expect(screen.getByText('Organizations')).toBeInTheDocument();
-			expect(screen.getByText('Manage GitHub and Gitea organizations')).toBeInTheDocument();
+			expect(screen.getByText('Manage GitHub, Gitea and Forgejo organizations')).toBeInTheDocument();
 			expect(screen.getByText('Add Organization')).toBeInTheDocument();
 		});
 
@@ -338,7 +338,7 @@ describe('Comprehensive Integration Tests for Organizations Page', () => {
 			expect(screen.getByText('Organizations')).toBeInTheDocument();
 			expect(screen.getByText('Add Organization')).toBeInTheDocument();
 			// Should render gracefully without crashing
-			expect(screen.getByText('Manage GitHub and Gitea organizations')).toBeInTheDocument();
+			expect(screen.getByText('Manage GitHub, Gitea and Forgejo organizations')).toBeInTheDocument();
 		});
 
 		it('should handle empty organization list', async () => {

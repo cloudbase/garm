@@ -58,6 +58,8 @@ func (s *sqlDatabase) CreateRepository(ctx context.Context, owner, name string, 
 			newRepo.CredentialsID = &credentials.ID
 		case params.GiteaEndpointType:
 			newRepo.GiteaCredentialsID = &credentials.ID
+		case params.ForgejoEndpointType:
+			newRepo.ForgejoCredentialsID = &credentials.ID
 		default:
 			return runnerErrors.NewBadRequestError("unsupported credentials type")
 		}
@@ -102,6 +104,8 @@ func (s *sqlDatabase) ListRepositories(ctx context.Context, filter params.Reposi
 		Preload("GiteaCredentials").
 		Preload("Credentials.Endpoint").
 		Preload("GiteaCredentials.Endpoint").
+		Preload("ForgejoCredentials").
+		Preload("ForgejoCredentials.Endpoint").
 		Preload("Endpoint")
 	if filter.Owner != "" {
 		q = q.Where("owner = ?", filter.Owner)
@@ -130,7 +134,7 @@ func (s *sqlDatabase) ListRepositories(ctx context.Context, filter params.Reposi
 }
 
 func (s *sqlDatabase) DeleteRepository(ctx context.Context, repoID string) (err error) {
-	repo, err := s.getRepoByID(ctx, s.conn, repoID, "Endpoint", "Credentials", "Credentials.Endpoint", "GiteaCredentials", "GiteaCredentials.Endpoint")
+	repo, err := s.getRepoByID(ctx, s.conn, repoID, "Endpoint", "Credentials", "Credentials.Endpoint", "GiteaCredentials", "GiteaCredentials.Endpoint", "ForgejoCredentials", "ForgejoCredentials.Endpoint")
 	if err != nil {
 		return fmt.Errorf("error fetching repo: %w", err)
 	}
@@ -224,7 +228,7 @@ func (s *sqlDatabase) UpdateRepository(ctx context.Context, repoID string, param
 		return params.Repository{}, fmt.Errorf("error saving repo: %w", err)
 	}
 
-	repo, err = s.getRepoByID(ctx, s.conn, repoID, "Endpoint", "Credentials", "Credentials.Endpoint", "GiteaCredentials", "GiteaCredentials.Endpoint")
+	repo, err = s.getRepoByID(ctx, s.conn, repoID, "Endpoint", "Credentials", "Credentials.Endpoint", "GiteaCredentials", "GiteaCredentials.Endpoint", "ForgejoCredentials", "ForgejoCredentials.Endpoint")
 	if err != nil {
 		return params.Repository{}, fmt.Errorf("error updating enterprise: %w", err)
 	}
@@ -244,6 +248,8 @@ func (s *sqlDatabase) GetRepositoryByID(ctx context.Context, repoID string) (par
 		"Credentials.Endpoint",
 		"GiteaCredentials",
 		"GiteaCredentials.Endpoint",
+		"ForgejoCredentials",
+		"ForgejoCredentials.Endpoint",
 		"Events",
 	}
 	repo, err := s.getRepoByID(ctx, s.conn, repoID, preloadList...)
@@ -266,6 +272,8 @@ func (s *sqlDatabase) getRepo(ctx context.Context, owner, name, endpointName str
 		Preload("Credentials.Endpoint").
 		Preload("GiteaCredentials").
 		Preload("GiteaCredentials.Endpoint").
+		Preload("ForgejoCredentials").
+		Preload("ForgejoCredentials.Endpoint").
 		Preload("Endpoint").
 		First(&repo)
 

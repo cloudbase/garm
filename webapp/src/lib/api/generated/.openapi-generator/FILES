@@ -14,6 +14,8 @@ docs/ControllerInfoApi.md
 docs/CreateEnterpriseParams.md
 docs/CreateFileObjectParams.md
 docs/CreateForgeInstanceParams.md
+docs/CreateForgejoCredentialsParams.md
+docs/CreateForgejoEndpointParams.md
 docs/CreateGARMToolParams.md
 docs/CreateGiteaCredentialsParams.md
 docs/CreateGiteaEndpointParams.md
@@ -91,6 +93,8 @@ docs/ToolsApi.md
 docs/UpdateControllerParams.md
 docs/UpdateEntityParams.md
 docs/UpdateFileObjectParams.md
+docs/UpdateForgejoCredentialsParams.md
+docs/UpdateForgejoEndpointParams.md
 docs/UpdateGiteaCredentialsParams.md
 docs/UpdateGiteaEndpointParams.md
 docs/UpdateGithubCredentialsParams.md

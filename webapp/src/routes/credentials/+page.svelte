@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { garmApi } from '$lib/api/client.js';
-	import type { ForgeCredentials, ForgeEndpoint, CreateGithubCredentialsParams, CreateGiteaCredentialsParams, GithubPAT, GithubApp } from '$lib/api/generated/api.js';
+	import type { ForgeCredentials, ForgeEndpoint, CreateGithubCredentialsParams, CreateGiteaCredentialsParams, CreateForgejoCredentialsParams, GithubPAT, GithubApp } from '$lib/api/generated/api.js';
 	// AuthType constants
 	const AuthType = {
 		PAT: 'pat',
@@ -13,7 +13,7 @@
 	import DataTable from '$lib/components/DataTable.svelte';
 	import { eagerCache, eagerCacheManager } from '$lib/stores/eager-cache.js';
 	import { toastStore } from '$lib/stores/toast.js';
-	import { getForgeIcon, filterCredentials, changePerPage, paginateItems, getAuthTypeBadge, validateReservePercentage } from '$lib/utils/common.js';
+	import { getForgeIcon, getForgeDisplayName, filterCredentials, changePerPage, paginateItems, getAuthTypeBadge, validateReservePercentage } from '$lib/utils/common.js';
 	import { extractAPIError } from '$lib/utils/apiError';
 	import { handleFileInputAsBase64 } from '$lib/utils/file';
 	import Badge from '$lib/components/Badge.svelte';
@@ -146,7 +146,7 @@
 	}
 
 	// Add forge type selection state
-	let selectedForgeType: 'github' | 'gitea' | '' = '';
+	let selectedForgeType: 'github' | 'gitea' | 'forgejo' | '' = '';
 
 	function handleForgeTypeSelect() {
 		// Reset form when forge type changes (called by CredentialsForm)
@@ -328,6 +328,19 @@
 				};
 
 				await garmApi.createGiteaCredentials(giteaParams);
+			} else if (selectedForgeType === 'forgejo') {
+				// Build the correct nested structure for Forgejo credentials (PAT only)
+				const forgejoParams: CreateForgejoCredentialsParams = {
+					name: formData.name.trim(),
+					description: formData.description.trim(),
+					endpoint: formData.endpoint.trim(),
+					auth_type: AuthType.PAT, // Forgejo only supports PAT
+					pat: {
+						oauth2_token: formData.oauth2_token.trim()
+					}
+				};
+
+				await garmApi.createForgejoCredentials(forgejoParams);
 			} else {
 				throw new Error('Please select a forge type');
 			}
@@ -366,6 +379,8 @@
 			const endpointType = editingCredential.forge_type;
 			if (endpointType === 'github') {
 				await garmApi.updateGithubCredentials(editingCredential.id, updateParams);
+			} else if (endpointType === 'forgejo') {
+				await garmApi.updateForgejoCredentials(editingCredential.id, updateParams);
 			} else {
 				await garmApi.updateGiteaCredentials(editingCredential.id, updateParams);
 			}
@@ -387,6 +402,8 @@
 			const endpointType = deletingCredential.forge_type;
 			if (endpointType === 'github') {
 				await garmApi.deleteGithubCredentials(deletingCredential.id);
+			} else if (endpointType === 'forgejo') {
+				await garmApi.deleteForgejoCredentials(deletingCredential.id);
 			} else {
 				await garmApi.deleteGiteaCredentials(deletingCredential.id);
 			}

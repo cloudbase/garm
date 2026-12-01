@@ -864,6 +864,65 @@ func (_c *GithubEntityOperations_RateLimit_Call) RunAndReturn(run func(context.C
 	return _c
 }
 
+// RegisterEntityRunner provides a mock function with given fields: ctx, name, description, ephemeral
+func (_m *GithubEntityOperations) RegisterEntityRunner(ctx context.Context, name string, description string, ephemeral bool) (params.RunnerRegistration, error) {
+	ret := _m.Called(ctx, name, description, ephemeral)
+
+	if len(ret) == 0 {
+		panic("no return value specified for RegisterEntityRunner")
+	}
+
+	var r0 params.RunnerRegistration
+	var r1 error
+	if rf, ok := ret.Get(0).(func(context.Context, string, string, bool) (params.RunnerRegistration, error)); ok {
+		return rf(ctx, name, description, ephemeral)
+	}
+	if rf, ok := ret.Get(0).(func(context.Context, string, string, bool) params.RunnerRegistration); ok {
+		r0 = rf(ctx, name, description, ephemeral)
+	} else {
+		r0 = ret.Get(0).(params.RunnerRegistration)
+	}
+
+	if rf, ok := ret.Get(1).(func(context.Context, string, string, bool) error); ok {
+		r1 = rf(ctx, name, description, ephemeral)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
+// GithubEntityOperations_RegisterEntityRunner_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RegisterEntityRunner'
+type GithubEntityOperations_RegisterEntityRunner_Call struct {
+	*mock.Call
+}
+
+// RegisterEntityRunner is a helper method to define mock.On call
+//   - ctx context.Context
+//   - name string
+//   - description string
+//   - ephemeral bool
+func (_e *GithubEntityOperations_Expecter) RegisterEntityRunner(ctx interface{}, name interface{}, description interface{}, ephemeral interface{}) *GithubEntityOperations_RegisterEntityRunner_Call {
+	return &GithubEntityOperations_RegisterEntityRunner_Call{Call: _e.mock.On("RegisterEntityRunner", ctx, name, description, ephemeral)}
+}
+
+func (_c *GithubEntityOperations_RegisterEntityRunner_Call) Run(run func(ctx context.Context, name string, description string, ephemeral bool)) *GithubEntityOperations_RegisterEntityRunner_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(string), args[2].(string), args[3].(bool))
+	})
+	return _c
+}
+
+func (_c *GithubEntityOperations_RegisterEntityRunner_Call) Return(_a0 params.RunnerRegistration, _a1 error) *GithubEntityOperations_RegisterEntityRunner_Call {
+	_c.Call.Return(_a0, _a1)
+	return _c
+}
+
+func (_c *GithubEntityOperations_RegisterEntityRunner_Call) RunAndReturn(run func(context.Context, string, string, bool) (params.RunnerRegistration, error)) *GithubEntityOperations_RegisterEntityRunner_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // RemoveEntityRunner provides a mock function with given fields: ctx, runnerID
 func (_m *GithubEntityOperations) RemoveEntityRunner(ctx context.Context, runnerID int64) error {
 	ret := _m.Called(ctx, runnerID)

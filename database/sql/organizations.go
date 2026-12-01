@@ -57,6 +57,8 @@ func (s *sqlDatabase) CreateOrganization(ctx context.Context, name string, crede
 			newOrg.CredentialsID = &credentials.ID
 		case params.GiteaEndpointType:
 			newOrg.GiteaCredentialsID = &credentials.ID
+		case params.ForgejoEndpointType:
+			newOrg.ForgejoCredentialsID = &credentials.ID
 		default:
 			return fmt.Errorf("unsupported credentials type: %w", runnerErrors.ErrBadRequest)
 		}
@@ -101,6 +103,8 @@ func (s *sqlDatabase) ListOrganizations(ctx context.Context, filter params.Organ
 		Preload("GiteaCredentials").
 		Preload("Credentials.Endpoint").
 		Preload("GiteaCredentials.Endpoint").
+		Preload("ForgejoCredentials").
+		Preload("ForgejoCredentials.Endpoint").
 		Preload("Endpoint")
 
 	if filter.Name != "" {
@@ -128,7 +132,7 @@ func (s *sqlDatabase) ListOrganizations(ctx context.Context, filter params.Organ
 }
 
 func (s *sqlDatabase) DeleteOrganization(ctx context.Context, orgID string) (err error) {
-	org, err := s.getOrgByID(ctx, s.conn, orgID, "Endpoint", "Credentials", "Credentials.Endpoint", "GiteaCredentials", "GiteaCredentials.Endpoint")
+	org, err := s.getOrgByID(ctx, s.conn, orgID, "Endpoint", "Credentials", "Credentials.Endpoint", "GiteaCredentials", "GiteaCredentials.Endpoint", "ForgejoCredentials", "ForgejoCredentials.Endpoint")
 	if err != nil {
 		return fmt.Errorf("error fetching org: %w", err)
 	}
@@ -223,7 +227,7 @@ func (s *sqlDatabase) UpdateOrganization(ctx context.Context, orgID string, para
 		return params.Organization{}, fmt.Errorf("error saving org: %w", err)
 	}
 
-	org, err = s.getOrgByID(ctx, s.conn, orgID, "Endpoint", "Credentials", "Credentials.Endpoint", "GiteaCredentials", "GiteaCredentials.Endpoint")
+	org, err = s.getOrgByID(ctx, s.conn, orgID, "Endpoint", "Credentials", "Credentials.Endpoint", "GiteaCredentials", "GiteaCredentials.Endpoint", "ForgejoCredentials", "ForgejoCredentials.Endpoint")
 	if err != nil {
 		return params.Organization{}, fmt.Errorf("error updating enterprise: %w", err)
 	}
@@ -242,6 +246,8 @@ func (s *sqlDatabase) GetOrganizationByID(ctx context.Context, orgID string) (pa
 		"Credentials.Endpoint",
 		"GiteaCredentials",
 		"GiteaCredentials.Endpoint",
+		"ForgejoCredentials",
+		"ForgejoCredentials.Endpoint",
 		"Events",
 	}
 	org, err := s.getOrgByID(ctx, s.conn, orgID, preloadList...)
@@ -289,6 +295,8 @@ func (s *sqlDatabase) getOrg(ctx context.Context, name, endpointName string) (Or
 		Preload("GiteaCredentials").
 		Preload("Credentials.Endpoint").
 		Preload("GiteaCredentials.Endpoint").
+		Preload("ForgejoCredentials").
+		Preload("ForgejoCredentials.Endpoint").
 		Preload("Endpoint").
 		First(&org)
 	if q.Error != nil {

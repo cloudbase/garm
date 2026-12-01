@@ -45,6 +45,9 @@ func (r *Runner) CreateOrganization(ctx context.Context, param params.CreateOrgP
 	case params.GiteaEndpointType:
 		slog.DebugContext(ctx, "getting gitea credentials")
 		creds, err = r.store.GetGiteaCredentialsByName(ctx, param.CredentialsName, true)
+	case params.ForgejoEndpointType:
+		slog.DebugContext(ctx, "getting forgejo credentials")
+		creds, err = r.store.GetForgejoCredentialsByName(ctx, param.CredentialsName, true)
 	default:
 		creds, err = r.ResolveForgeCredentialByName(ctx, param.CredentialsName)
 	}

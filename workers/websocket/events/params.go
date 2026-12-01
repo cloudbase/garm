@@ -19,7 +19,7 @@ import (
 
 type Filter struct {
 	Operations []common.OperationType    `json:"operations,omitempty" jsonschema:"title=operations,description=A list of operations to filter on,enum=create,enum=update,enum=delete"`
-	EntityType common.DatabaseEntityType `json:"entity-type,omitempty" jsonschema:"title=entity type,description=The type of entity to filter on,enum=repository,enum=organization,enum=enterprise,enum=pool,enum=user,enum=instance,enum=job,enum=controller,enum=github_credentials,enum=github_endpoint,enum=proxy"`
+	EntityType common.DatabaseEntityType `json:"entity-type,omitempty" jsonschema:"title=entity type,description=The type of entity to filter on,enum=repository,enum=organization,enum=enterprise,enum=forge_instance,enum=pool,enum=user,enum=instance,enum=job,enum=controller,enum=github_credentials,enum=gitea_credentials,enum=forgejo_credentials,enum=github_endpoint,enum=scaleset,enum=scaleset_job,enum=template,enum=file_object,enum=proxy"`
 }
 
 func (f Filter) Validate() error {
@@ -28,7 +28,7 @@ func (f Filter) Validate() error {
 		common.ForgeInstanceEntityType,
 		common.PoolEntityType, common.UserEntityType, common.InstanceEntityType,
 		common.JobEntityType, common.ControllerEntityType, common.GithubCredentialsEntityType,
-		common.GiteaCredentialsEntityType, common.ScaleSetEntityType, common.ScaleSetJobEntityType,
+		common.GiteaCredentialsEntityType, common.ForgejoCredentialsEntityType, common.ScaleSetEntityType, common.ScaleSetJobEntityType,
 		common.GithubEndpointEntityType,
 		common.TemplateEntityType, common.FileObjectEntityType, common.ProxyEntityType:
 	default:

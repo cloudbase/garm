@@ -63,6 +63,10 @@ func (s *stubGithubClient) CreateEntityRegistrationToken(_ context.Context) (*gi
 	return nil, nil, s.err
 }
 
+func (s *stubGithubClient) RegisterEntityRunner(_ context.Context, _, _ string, _ bool) (params.RunnerRegistration, error) {
+	return params.RunnerRegistration{}, s.err
+}
+
 func (s *stubGithubClient) GetEntityJITConfig(_ context.Context, _ string, _ params.Pool, _ []string) (map[string]string, *github.Runner, error) {
 	return nil, nil, s.err
 }

@@ -99,6 +99,15 @@ func (w *Worker) loadAllEntities() error {
 		}
 	}
 
+	endpoints, err = w.store.ListForgejoEndpoints(w.ctx)
+	if err != nil {
+		slog.ErrorContext(w.ctx, "failed to load forgejo endpoints", "error", err)
+	} else {
+		for _, ep := range endpoints {
+			cache.SetEndpoint(ep)
+		}
+	}
+
 	endpoints, err = w.store.ListGithubEndpoints(w.ctx)
 	if err != nil {
 		slog.ErrorContext(w.ctx, "failed to load github endpoints", "error", err)
@@ -220,6 +229,18 @@ func (w *Worker) loadAllGiteaCredentials() error {
 	return nil
 }
 
+func (w *Worker) loadAllForgejoCredentials() error {
+	creds, err := w.store.ListForgejoCredentials(w.ctx)
+	if err != nil {
+		return fmt.Errorf("listing forgejo credentials: %w", err)
+	}
+
+	for _, cred := range creds {
+		cache.SetForgejoCredentials(cred)
+	}
+	return nil
+}
+
 func (w *Worker) waitForErrorGroupOrContextCancelled(g *errgroup.Group) error {
 	if g == nil {
 		return nil
@@ -272,6 +293,13 @@ func (w *Worker) Start() error {
 	g.Go(func() error {
 		if err := w.loadAllGiteaCredentials(); err != nil {
 			return fmt.Errorf("loading all gitea credentials: %w", err)
+		}
+		return nil
+	})
+
+	g.Go(func() error {
+		if err := w.loadAllForgejoCredentials(); err != nil {
+			return fmt.Errorf("loading all forgejo credentials: %w", err)
 		}
 		return nil
 	})
@@ -516,6 +544,8 @@ func (w *Worker) handleCredentialsEvent(event common.ChangePayload) {
 			cache.SetGithubCredentials(credentials)
 		case params.GiteaEndpointType:
 			cache.SetGiteaCredentials(credentials)
+		case params.ForgejoEndpointType:
+			cache.SetForgejoCredentials(credentials)
 		default:
 			slog.DebugContext(w.ctx, "invalid credentials type", "credentials_type", credentials.ForgeType)
 			return
@@ -533,6 +563,8 @@ func (w *Worker) handleCredentialsEvent(event common.ChangePayload) {
 			cache.DeleteGithubCredentials(credentials.ID)
 		case params.GiteaEndpointType:
 			cache.DeleteGiteaCredentials(credentials.ID)
+		case params.ForgejoEndpointType:
+			cache.DeleteForgejoCredentials(credentials.ID)
 		}
 	}
 }
@@ -584,7 +616,7 @@ func (w *Worker) handleEvent(event common.ChangePayload) {
 		w.handleEnterpriseEvent(event)
 	case common.ForgeInstanceEntityType:
 		w.handleForgeInstanceEvent(event)
-	case common.GithubCredentialsEntityType, common.GiteaCredentialsEntityType:
+	case common.GithubCredentialsEntityType, common.GiteaCredentialsEntityType, common.ForgejoCredentialsEntityType:
 		w.handleCredentialsEvent(event)
 	case common.ControllerEntityType:
 		w.handleControllerInfoEvent(event)

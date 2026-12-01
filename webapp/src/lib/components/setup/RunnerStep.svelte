@@ -8,7 +8,7 @@
 	import { getForgeIcon } from '$lib/utils/common.js';
 
 	export let endpointName: string;
-	export let forgeType: 'github' | 'gitea' | '';
+	export let forgeType: 'github' | 'gitea' | 'forgejo' | '';
 	export let credentialsName: string;
 	export let entityType: 'repository' | 'organization' | 'enterprise' | 'forge_instance' | '';
 	export let entityId: string;
@@ -262,10 +262,10 @@
 
 			<button
 				type="button"
-				on:click={() => { if (forgeType !== 'gitea') runnerType = 'scaleset'; }}
-				disabled={forgeType === 'gitea'}
+				on:click={() => { if (forgeType !== 'gitea' && forgeType !== 'forgejo') runnerType = 'scaleset'; }}
+				disabled={forgeType === 'gitea' || forgeType === 'forgejo'}
 				class="p-4 rounded-lg border-2 text-center transition-colors
-					{forgeType === 'gitea' ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}
+					{forgeType === 'gitea' || forgeType === 'forgejo' ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}
 					{runnerType === 'scaleset'
 						? 'border-blue-500 bg-blue-50 dark:bg-blue-900/30'
 						: 'border-gray-200 dark:border-gray-600 hover:border-gray-300 dark:hover:border-gray-500'}"
@@ -274,7 +274,7 @@
 					<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"/>
 				</svg>
 				<p class="text-sm font-medium {runnerType === 'scaleset' ? 'text-blue-600 dark:text-blue-400' : 'text-gray-900 dark:text-white'}">Scale Set</p>
-				<p class="text-xs text-gray-500 dark:text-gray-400 mt-1">{forgeType === 'gitea' ? 'GitHub only' : 'GitHub Actions Runner Scale Sets'}</p>
+				<p class="text-xs text-gray-500 dark:text-gray-400 mt-1">{forgeType === 'gitea' || forgeType === 'forgejo' ? 'GitHub only' : 'GitHub Actions Runner Scale Sets'}</p>
 			</button>
 		</div>
 	</div>

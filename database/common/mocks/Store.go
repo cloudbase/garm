@@ -528,6 +528,120 @@ func (_c *Store_CreateForgeInstance_Call) RunAndReturn(run func(context.Context,
 	return _c
 }
 
+// CreateForgejoCredentials provides a mock function with given fields: ctx, param
+func (_m *Store) CreateForgejoCredentials(ctx context.Context, param params.CreateForgejoCredentialsParams) (params.ForgeCredentials, error) {
+	ret := _m.Called(ctx, param)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CreateForgejoCredentials")
+	}
+
+	var r0 params.ForgeCredentials
+	var r1 error
+	if rf, ok := ret.Get(0).(func(context.Context, params.CreateForgejoCredentialsParams) (params.ForgeCredentials, error)); ok {
+		return rf(ctx, param)
+	}
+	if rf, ok := ret.Get(0).(func(context.Context, params.CreateForgejoCredentialsParams) params.ForgeCredentials); ok {
+		r0 = rf(ctx, param)
+	} else {
+		r0 = ret.Get(0).(params.ForgeCredentials)
+	}
+
+	if rf, ok := ret.Get(1).(func(context.Context, params.CreateForgejoCredentialsParams) error); ok {
+		r1 = rf(ctx, param)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
+// Store_CreateForgejoCredentials_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CreateForgejoCredentials'
+type Store_CreateForgejoCredentials_Call struct {
+	*mock.Call
+}
+
+// CreateForgejoCredentials is a helper method to define mock.On call
+//   - ctx context.Context
+//   - param params.CreateForgejoCredentialsParams
+func (_e *Store_Expecter) CreateForgejoCredentials(ctx interface{}, param interface{}) *Store_CreateForgejoCredentials_Call {
+	return &Store_CreateForgejoCredentials_Call{Call: _e.mock.On("CreateForgejoCredentials", ctx, param)}
+}
+
+func (_c *Store_CreateForgejoCredentials_Call) Run(run func(ctx context.Context, param params.CreateForgejoCredentialsParams)) *Store_CreateForgejoCredentials_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(params.CreateForgejoCredentialsParams))
+	})
+	return _c
+}
+
+func (_c *Store_CreateForgejoCredentials_Call) Return(_a0 params.ForgeCredentials, _a1 error) *Store_CreateForgejoCredentials_Call {
+	_c.Call.Return(_a0, _a1)
+	return _c
+}
+
+func (_c *Store_CreateForgejoCredentials_Call) RunAndReturn(run func(context.Context, params.CreateForgejoCredentialsParams) (params.ForgeCredentials, error)) *Store_CreateForgejoCredentials_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// CreateForgejoEndpoint provides a mock function with given fields: ctx, param
+func (_m *Store) CreateForgejoEndpoint(ctx context.Context, param params.CreateForgejoEndpointParams) (params.ForgeEndpoint, error) {
+	ret := _m.Called(ctx, param)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CreateForgejoEndpoint")
+	}
+
+	var r0 params.ForgeEndpoint
+	var r1 error
+	if rf, ok := ret.Get(0).(func(context.Context, params.CreateForgejoEndpointParams) (params.ForgeEndpoint, error)); ok {
+		return rf(ctx, param)
+	}
+	if rf, ok := ret.Get(0).(func(context.Context, params.CreateForgejoEndpointParams) params.ForgeEndpoint); ok {
+		r0 = rf(ctx, param)
+	} else {
+		r0 = ret.Get(0).(params.ForgeEndpoint)
+	}
+
+	if rf, ok := ret.Get(1).(func(context.Context, params.CreateForgejoEndpointParams) error); ok {
+		r1 = rf(ctx, param)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
+// Store_CreateForgejoEndpoint_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CreateForgejoEndpoint'
+type Store_CreateForgejoEndpoint_Call struct {
+	*mock.Call
+}
+
+// CreateForgejoEndpoint is a helper method to define mock.On call
+//   - ctx context.Context
+//   - param params.CreateForgejoEndpointParams
+func (_e *Store_Expecter) CreateForgejoEndpoint(ctx interface{}, param interface{}) *Store_CreateForgejoEndpoint_Call {
+	return &Store_CreateForgejoEndpoint_Call{Call: _e.mock.On("CreateForgejoEndpoint", ctx, param)}
+}
+
+func (_c *Store_CreateForgejoEndpoint_Call) Run(run func(ctx context.Context, param params.CreateForgejoEndpointParams)) *Store_CreateForgejoEndpoint_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(params.CreateForgejoEndpointParams))
+	})
+	return _c
+}
+
+func (_c *Store_CreateForgejoEndpoint_Call) Return(_a0 params.ForgeEndpoint, _a1 error) *Store_CreateForgejoEndpoint_Call {
+	_c.Call.Return(_a0, _a1)
+	return _c
+}
+
+func (_c *Store_CreateForgejoEndpoint_Call) RunAndReturn(run func(context.Context, params.CreateForgejoEndpointParams) (params.ForgeEndpoint, error)) *Store_CreateForgejoEndpoint_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // CreateGiteaCredentials provides a mock function with given fields: ctx, param
 func (_m *Store) CreateGiteaCredentials(ctx context.Context, param params.CreateGiteaCredentialsParams) (params.ForgeCredentials, error) {
 	ret := _m.Called(ctx, param)
@@ -1522,6 +1636,100 @@ func (_c *Store_DeleteForgeInstance_Call) Return(_a0 error) *Store_DeleteForgeIn
 }
 
 func (_c *Store_DeleteForgeInstance_Call) RunAndReturn(run func(context.Context, string) error) *Store_DeleteForgeInstance_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// DeleteForgejoCredentials provides a mock function with given fields: ctx, id
+func (_m *Store) DeleteForgejoCredentials(ctx context.Context, id uint) error {
+	ret := _m.Called(ctx, id)
+
+	if len(ret) == 0 {
+		panic("no return value specified for DeleteForgejoCredentials")
+	}
+
+	var r0 error
+	if rf, ok := ret.Get(0).(func(context.Context, uint) error); ok {
+		r0 = rf(ctx, id)
+	} else {
+		r0 = ret.Error(0)
+	}
+
+	return r0
+}
+
+// Store_DeleteForgejoCredentials_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DeleteForgejoCredentials'
+type Store_DeleteForgejoCredentials_Call struct {
+	*mock.Call
+}
+
+// DeleteForgejoCredentials is a helper method to define mock.On call
+//   - ctx context.Context
+//   - id uint
+func (_e *Store_Expecter) DeleteForgejoCredentials(ctx interface{}, id interface{}) *Store_DeleteForgejoCredentials_Call {
+	return &Store_DeleteForgejoCredentials_Call{Call: _e.mock.On("DeleteForgejoCredentials", ctx, id)}
+}
+
+func (_c *Store_DeleteForgejoCredentials_Call) Run(run func(ctx context.Context, id uint)) *Store_DeleteForgejoCredentials_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(uint))
+	})
+	return _c
+}
+
+func (_c *Store_DeleteForgejoCredentials_Call) Return(_a0 error) *Store_DeleteForgejoCredentials_Call {
+	_c.Call.Return(_a0)
+	return _c
+}
+
+func (_c *Store_DeleteForgejoCredentials_Call) RunAndReturn(run func(context.Context, uint) error) *Store_DeleteForgejoCredentials_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// DeleteForgejoEndpoint provides a mock function with given fields: ctx, name
+func (_m *Store) DeleteForgejoEndpoint(ctx context.Context, name string) error {
+	ret := _m.Called(ctx, name)
+
+	if len(ret) == 0 {
+		panic("no return value specified for DeleteForgejoEndpoint")
+	}
+
+	var r0 error
+	if rf, ok := ret.Get(0).(func(context.Context, string) error); ok {
+		r0 = rf(ctx, name)
+	} else {
+		r0 = ret.Error(0)
+	}
+
+	return r0
+}
+
+// Store_DeleteForgejoEndpoint_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DeleteForgejoEndpoint'
+type Store_DeleteForgejoEndpoint_Call struct {
+	*mock.Call
+}
+
+// DeleteForgejoEndpoint is a helper method to define mock.On call
+//   - ctx context.Context
+//   - name string
+func (_e *Store_Expecter) DeleteForgejoEndpoint(ctx interface{}, name interface{}) *Store_DeleteForgejoEndpoint_Call {
+	return &Store_DeleteForgejoEndpoint_Call{Call: _e.mock.On("DeleteForgejoEndpoint", ctx, name)}
+}
+
+func (_c *Store_DeleteForgejoEndpoint_Call) Run(run func(ctx context.Context, name string)) *Store_DeleteForgejoEndpoint_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(string))
+	})
+	return _c
+}
+
+func (_c *Store_DeleteForgejoEndpoint_Call) Return(_a0 error) *Store_DeleteForgejoEndpoint_Call {
+	_c.Call.Return(_a0)
+	return _c
+}
+
+func (_c *Store_DeleteForgejoEndpoint_Call) RunAndReturn(run func(context.Context, string) error) *Store_DeleteForgejoEndpoint_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -2805,6 +3013,179 @@ func (_c *Store_GetForgeInstanceByID_Call) Return(_a0 params.ForgeInstance, _a1 
 }
 
 func (_c *Store_GetForgeInstanceByID_Call) RunAndReturn(run func(context.Context, string) (params.ForgeInstance, error)) *Store_GetForgeInstanceByID_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetForgejoCredentials provides a mock function with given fields: ctx, id, detailed
+func (_m *Store) GetForgejoCredentials(ctx context.Context, id uint, detailed bool) (params.ForgeCredentials, error) {
+	ret := _m.Called(ctx, id, detailed)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetForgejoCredentials")
+	}
+
+	var r0 params.ForgeCredentials
+	var r1 error
+	if rf, ok := ret.Get(0).(func(context.Context, uint, bool) (params.ForgeCredentials, error)); ok {
+		return rf(ctx, id, detailed)
+	}
+	if rf, ok := ret.Get(0).(func(context.Context, uint, bool) params.ForgeCredentials); ok {
+		r0 = rf(ctx, id, detailed)
+	} else {
+		r0 = ret.Get(0).(params.ForgeCredentials)
+	}
+
+	if rf, ok := ret.Get(1).(func(context.Context, uint, bool) error); ok {
+		r1 = rf(ctx, id, detailed)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
+// Store_GetForgejoCredentials_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetForgejoCredentials'
+type Store_GetForgejoCredentials_Call struct {
+	*mock.Call
+}
+
+// GetForgejoCredentials is a helper method to define mock.On call
+//   - ctx context.Context
+//   - id uint
+//   - detailed bool
+func (_e *Store_Expecter) GetForgejoCredentials(ctx interface{}, id interface{}, detailed interface{}) *Store_GetForgejoCredentials_Call {
+	return &Store_GetForgejoCredentials_Call{Call: _e.mock.On("GetForgejoCredentials", ctx, id, detailed)}
+}
+
+func (_c *Store_GetForgejoCredentials_Call) Run(run func(ctx context.Context, id uint, detailed bool)) *Store_GetForgejoCredentials_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(uint), args[2].(bool))
+	})
+	return _c
+}
+
+func (_c *Store_GetForgejoCredentials_Call) Return(_a0 params.ForgeCredentials, _a1 error) *Store_GetForgejoCredentials_Call {
+	_c.Call.Return(_a0, _a1)
+	return _c
+}
+
+func (_c *Store_GetForgejoCredentials_Call) RunAndReturn(run func(context.Context, uint, bool) (params.ForgeCredentials, error)) *Store_GetForgejoCredentials_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetForgejoCredentialsByName provides a mock function with given fields: ctx, name, detailed
+func (_m *Store) GetForgejoCredentialsByName(ctx context.Context, name string, detailed bool) (params.ForgeCredentials, error) {
+	ret := _m.Called(ctx, name, detailed)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetForgejoCredentialsByName")
+	}
+
+	var r0 params.ForgeCredentials
+	var r1 error
+	if rf, ok := ret.Get(0).(func(context.Context, string, bool) (params.ForgeCredentials, error)); ok {
+		return rf(ctx, name, detailed)
+	}
+	if rf, ok := ret.Get(0).(func(context.Context, string, bool) params.ForgeCredentials); ok {
+		r0 = rf(ctx, name, detailed)
+	} else {
+		r0 = ret.Get(0).(params.ForgeCredentials)
+	}
+
+	if rf, ok := ret.Get(1).(func(context.Context, string, bool) error); ok {
+		r1 = rf(ctx, name, detailed)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
+// Store_GetForgejoCredentialsByName_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetForgejoCredentialsByName'
+type Store_GetForgejoCredentialsByName_Call struct {
+	*mock.Call
+}
+
+// GetForgejoCredentialsByName is a helper method to define mock.On call
+//   - ctx context.Context
+//   - name string
+//   - detailed bool
+func (_e *Store_Expecter) GetForgejoCredentialsByName(ctx interface{}, name interface{}, detailed interface{}) *Store_GetForgejoCredentialsByName_Call {
+	return &Store_GetForgejoCredentialsByName_Call{Call: _e.mock.On("GetForgejoCredentialsByName", ctx, name, detailed)}
+}
+
+func (_c *Store_GetForgejoCredentialsByName_Call) Run(run func(ctx context.Context, name string, detailed bool)) *Store_GetForgejoCredentialsByName_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(string), args[2].(bool))
+	})
+	return _c
+}
+
+func (_c *Store_GetForgejoCredentialsByName_Call) Return(_a0 params.ForgeCredentials, _a1 error) *Store_GetForgejoCredentialsByName_Call {
+	_c.Call.Return(_a0, _a1)
+	return _c
+}
+
+func (_c *Store_GetForgejoCredentialsByName_Call) RunAndReturn(run func(context.Context, string, bool) (params.ForgeCredentials, error)) *Store_GetForgejoCredentialsByName_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetForgejoEndpoint provides a mock function with given fields: ctx, name
+func (_m *Store) GetForgejoEndpoint(ctx context.Context, name string) (params.ForgeEndpoint, error) {
+	ret := _m.Called(ctx, name)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetForgejoEndpoint")
+	}
+
+	var r0 params.ForgeEndpoint
+	var r1 error
+	if rf, ok := ret.Get(0).(func(context.Context, string) (params.ForgeEndpoint, error)); ok {
+		return rf(ctx, name)
+	}
+	if rf, ok := ret.Get(0).(func(context.Context, string) params.ForgeEndpoint); ok {
+		r0 = rf(ctx, name)
+	} else {
+		r0 = ret.Get(0).(params.ForgeEndpoint)
+	}
+
+	if rf, ok := ret.Get(1).(func(context.Context, string) error); ok {
+		r1 = rf(ctx, name)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
+// Store_GetForgejoEndpoint_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetForgejoEndpoint'
+type Store_GetForgejoEndpoint_Call struct {
+	*mock.Call
+}
+
+// GetForgejoEndpoint is a helper method to define mock.On call
+//   - ctx context.Context
+//   - name string
+func (_e *Store_Expecter) GetForgejoEndpoint(ctx interface{}, name interface{}) *Store_GetForgejoEndpoint_Call {
+	return &Store_GetForgejoEndpoint_Call{Call: _e.mock.On("GetForgejoEndpoint", ctx, name)}
+}
+
+func (_c *Store_GetForgejoEndpoint_Call) Run(run func(ctx context.Context, name string)) *Store_GetForgejoEndpoint_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(string))
+	})
+	return _c
+}
+
+func (_c *Store_GetForgejoEndpoint_Call) Return(_a0 params.ForgeEndpoint, _a1 error) *Store_GetForgejoEndpoint_Call {
+	_c.Call.Return(_a0, _a1)
+	return _c
+}
+
+func (_c *Store_GetForgejoEndpoint_Call) RunAndReturn(run func(context.Context, string) (params.ForgeEndpoint, error)) *Store_GetForgejoEndpoint_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -4818,6 +5199,122 @@ func (_c *Store_ListForgeInstances_Call) RunAndReturn(run func(context.Context, 
 	return _c
 }
 
+// ListForgejoCredentials provides a mock function with given fields: ctx
+func (_m *Store) ListForgejoCredentials(ctx context.Context) ([]params.ForgeCredentials, error) {
+	ret := _m.Called(ctx)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ListForgejoCredentials")
+	}
+
+	var r0 []params.ForgeCredentials
+	var r1 error
+	if rf, ok := ret.Get(0).(func(context.Context) ([]params.ForgeCredentials, error)); ok {
+		return rf(ctx)
+	}
+	if rf, ok := ret.Get(0).(func(context.Context) []params.ForgeCredentials); ok {
+		r0 = rf(ctx)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]params.ForgeCredentials)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(context.Context) error); ok {
+		r1 = rf(ctx)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
+// Store_ListForgejoCredentials_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListForgejoCredentials'
+type Store_ListForgejoCredentials_Call struct {
+	*mock.Call
+}
+
+// ListForgejoCredentials is a helper method to define mock.On call
+//   - ctx context.Context
+func (_e *Store_Expecter) ListForgejoCredentials(ctx interface{}) *Store_ListForgejoCredentials_Call {
+	return &Store_ListForgejoCredentials_Call{Call: _e.mock.On("ListForgejoCredentials", ctx)}
+}
+
+func (_c *Store_ListForgejoCredentials_Call) Run(run func(ctx context.Context)) *Store_ListForgejoCredentials_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context))
+	})
+	return _c
+}
+
+func (_c *Store_ListForgejoCredentials_Call) Return(_a0 []params.ForgeCredentials, _a1 error) *Store_ListForgejoCredentials_Call {
+	_c.Call.Return(_a0, _a1)
+	return _c
+}
+
+func (_c *Store_ListForgejoCredentials_Call) RunAndReturn(run func(context.Context) ([]params.ForgeCredentials, error)) *Store_ListForgejoCredentials_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ListForgejoEndpoints provides a mock function with given fields: ctx
+func (_m *Store) ListForgejoEndpoints(ctx context.Context) ([]params.ForgeEndpoint, error) {
+	ret := _m.Called(ctx)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ListForgejoEndpoints")
+	}
+
+	var r0 []params.ForgeEndpoint
+	var r1 error
+	if rf, ok := ret.Get(0).(func(context.Context) ([]params.ForgeEndpoint, error)); ok {
+		return rf(ctx)
+	}
+	if rf, ok := ret.Get(0).(func(context.Context) []params.ForgeEndpoint); ok {
+		r0 = rf(ctx)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]params.ForgeEndpoint)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(context.Context) error); ok {
+		r1 = rf(ctx)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
+// Store_ListForgejoEndpoints_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListForgejoEndpoints'
+type Store_ListForgejoEndpoints_Call struct {
+	*mock.Call
+}
+
+// ListForgejoEndpoints is a helper method to define mock.On call
+//   - ctx context.Context
+func (_e *Store_Expecter) ListForgejoEndpoints(ctx interface{}) *Store_ListForgejoEndpoints_Call {
+	return &Store_ListForgejoEndpoints_Call{Call: _e.mock.On("ListForgejoEndpoints", ctx)}
+}
+
+func (_c *Store_ListForgejoEndpoints_Call) Run(run func(ctx context.Context)) *Store_ListForgejoEndpoints_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context))
+	})
+	return _c
+}
+
+func (_c *Store_ListForgejoEndpoints_Call) Return(_a0 []params.ForgeEndpoint, _a1 error) *Store_ListForgejoEndpoints_Call {
+	_c.Call.Return(_a0, _a1)
+	return _c
+}
+
+func (_c *Store_ListForgejoEndpoints_Call) RunAndReturn(run func(context.Context) ([]params.ForgeEndpoint, error)) *Store_ListForgejoEndpoints_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // ListGiteaCredentials provides a mock function with given fields: ctx
 func (_m *Store) ListGiteaCredentials(ctx context.Context) ([]params.ForgeCredentials, error) {
 	ret := _m.Called(ctx)
@@ -6449,6 +6946,122 @@ func (_c *Store_UpdateForgeInstance_Call) Return(_a0 params.ForgeInstance, _a1 e
 }
 
 func (_c *Store_UpdateForgeInstance_Call) RunAndReturn(run func(context.Context, string, params.UpdateEntityParams) (params.ForgeInstance, error)) *Store_UpdateForgeInstance_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// UpdateForgejoCredentials provides a mock function with given fields: ctx, id, param
+func (_m *Store) UpdateForgejoCredentials(ctx context.Context, id uint, param params.UpdateForgejoCredentialsParams) (params.ForgeCredentials, error) {
+	ret := _m.Called(ctx, id, param)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpdateForgejoCredentials")
+	}
+
+	var r0 params.ForgeCredentials
+	var r1 error
+	if rf, ok := ret.Get(0).(func(context.Context, uint, params.UpdateForgejoCredentialsParams) (params.ForgeCredentials, error)); ok {
+		return rf(ctx, id, param)
+	}
+	if rf, ok := ret.Get(0).(func(context.Context, uint, params.UpdateForgejoCredentialsParams) params.ForgeCredentials); ok {
+		r0 = rf(ctx, id, param)
+	} else {
+		r0 = ret.Get(0).(params.ForgeCredentials)
+	}
+
+	if rf, ok := ret.Get(1).(func(context.Context, uint, params.UpdateForgejoCredentialsParams) error); ok {
+		r1 = rf(ctx, id, param)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
+// Store_UpdateForgejoCredentials_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateForgejoCredentials'
+type Store_UpdateForgejoCredentials_Call struct {
+	*mock.Call
+}
+
+// UpdateForgejoCredentials is a helper method to define mock.On call
+//   - ctx context.Context
+//   - id uint
+//   - param params.UpdateForgejoCredentialsParams
+func (_e *Store_Expecter) UpdateForgejoCredentials(ctx interface{}, id interface{}, param interface{}) *Store_UpdateForgejoCredentials_Call {
+	return &Store_UpdateForgejoCredentials_Call{Call: _e.mock.On("UpdateForgejoCredentials", ctx, id, param)}
+}
+
+func (_c *Store_UpdateForgejoCredentials_Call) Run(run func(ctx context.Context, id uint, param params.UpdateForgejoCredentialsParams)) *Store_UpdateForgejoCredentials_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(uint), args[2].(params.UpdateForgejoCredentialsParams))
+	})
+	return _c
+}
+
+func (_c *Store_UpdateForgejoCredentials_Call) Return(_a0 params.ForgeCredentials, _a1 error) *Store_UpdateForgejoCredentials_Call {
+	_c.Call.Return(_a0, _a1)
+	return _c
+}
+
+func (_c *Store_UpdateForgejoCredentials_Call) RunAndReturn(run func(context.Context, uint, params.UpdateForgejoCredentialsParams) (params.ForgeCredentials, error)) *Store_UpdateForgejoCredentials_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// UpdateForgejoEndpoint provides a mock function with given fields: ctx, name, param
+func (_m *Store) UpdateForgejoEndpoint(ctx context.Context, name string, param params.UpdateForgejoEndpointParams) (params.ForgeEndpoint, error) {
+	ret := _m.Called(ctx, name, param)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpdateForgejoEndpoint")
+	}
+
+	var r0 params.ForgeEndpoint
+	var r1 error
+	if rf, ok := ret.Get(0).(func(context.Context, string, params.UpdateForgejoEndpointParams) (params.ForgeEndpoint, error)); ok {
+		return rf(ctx, name, param)
+	}
+	if rf, ok := ret.Get(0).(func(context.Context, string, params.UpdateForgejoEndpointParams) params.ForgeEndpoint); ok {
+		r0 = rf(ctx, name, param)
+	} else {
+		r0 = ret.Get(0).(params.ForgeEndpoint)
+	}
+
+	if rf, ok := ret.Get(1).(func(context.Context, string, params.UpdateForgejoEndpointParams) error); ok {
+		r1 = rf(ctx, name, param)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
+// Store_UpdateForgejoEndpoint_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateForgejoEndpoint'
+type Store_UpdateForgejoEndpoint_Call struct {
+	*mock.Call
+}
+
+// UpdateForgejoEndpoint is a helper method to define mock.On call
+//   - ctx context.Context
+//   - name string
+//   - param params.UpdateForgejoEndpointParams
+func (_e *Store_Expecter) UpdateForgejoEndpoint(ctx interface{}, name interface{}, param interface{}) *Store_UpdateForgejoEndpoint_Call {
+	return &Store_UpdateForgejoEndpoint_Call{Call: _e.mock.On("UpdateForgejoEndpoint", ctx, name, param)}
+}
+
+func (_c *Store_UpdateForgejoEndpoint_Call) Run(run func(ctx context.Context, name string, param params.UpdateForgejoEndpointParams)) *Store_UpdateForgejoEndpoint_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(string), args[2].(params.UpdateForgejoEndpointParams))
+	})
+	return _c
+}
+
+func (_c *Store_UpdateForgejoEndpoint_Call) Return(_a0 params.ForgeEndpoint, _a1 error) *Store_UpdateForgejoEndpoint_Call {
+	_c.Call.Return(_a0, _a1)
+	return _c
+}
+
+func (_c *Store_UpdateForgejoEndpoint_Call) RunAndReturn(run func(context.Context, string, params.UpdateForgejoEndpointParams) (params.ForgeEndpoint, error)) *Store_UpdateForgejoEndpoint_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -5,7 +5,7 @@
 	import { generateSecureWebhookSecret } from '$lib/utils/crypto';
 
 	const dispatch = createEventDispatcher<{
-		forgeTypeSelect: 'github' | 'gitea';
+		forgeTypeSelect: 'github' | 'gitea' | 'forgejo';
 		credentialChange: void;
 	}>();
 
@@ -25,7 +25,7 @@
 	export let fixedCredentialsName = '';
 
 	// Forge type filtering
-	export let forgeType: 'github' | 'gitea' | '' = '';
+	export let forgeType: 'github' | 'gitea' | 'forgejo' | '' = '';
 	export let showForgeTypeSelector = false;
 
 	// Entity type selector
@@ -41,7 +41,7 @@
 		return cred.forge_type === forgeType;
 	});
 
-	function handleForgeTypeSelect(event: CustomEvent<'github' | 'gitea'>) {
+	function handleForgeTypeSelect(event: CustomEvent<'github' | 'gitea' | 'forgejo'>) {
 		forgeType = event.detail;
 		credentialsName = '';
 		dispatch('forgeTypeSelect', event.detail);
@@ -51,7 +51,7 @@
 		if (credentialsName) {
 			const credential = credentials.find(c => c.name === credentialsName);
 			if (credential && credential.forge_type) {
-				forgeType = credential.forge_type as 'github' | 'gitea';
+				forgeType = credential.forge_type as 'github' | 'gitea' | 'forgejo';
 			}
 		}
 		dispatch('credentialChange');
@@ -103,7 +103,7 @@
 				<p class="text-sm font-medium {entityType === 'organization' ? 'text-blue-600 dark:text-blue-400' : 'text-gray-900 dark:text-white'}">Organization</p>
 			</button>
 
-			{#if forgeType === 'gitea'}
+			{#if forgeType === 'gitea' || forgeType === 'forgejo'}
 				<button
 					type="button"
 					on:click={() => { entityType = 'forge_instance'; name = ''; owner = ''; }}

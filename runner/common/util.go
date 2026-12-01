@@ -35,6 +35,13 @@ type GithubEntityOperations interface {
 	RemoveEntityRunner(ctx context.Context, runnerID int64) error
 	RateLimit(ctx context.Context) (*github.RateLimits, error)
 	CreateEntityRegistrationToken(ctx context.Context) (*github.RegistrationToken, *github.Response, error)
+	// RegisterEntityRunner pre-registers a runner on the forge and returns the
+	// runner credentials (uuid and runner token) needed to configure it. This
+	// is the REST based alternative to handing out a registration token and
+	// letting the runner register itself with the deprecated register command.
+	// It is only supported on forges that expose a runner creation API
+	// (Forgejo).
+	RegisterEntityRunner(ctx context.Context, name, description string, ephemeral bool) (params.RunnerRegistration, error)
 	GetEntityJITConfig(ctx context.Context, instance string, pool params.Pool, labels []string) (jitConfigMap map[string]string, runner *github.Runner, err error)
 	GetEntityRunnerGroupIDByName(ctx context.Context, runnerGroupName string) (int64, error)
 

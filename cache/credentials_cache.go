@@ -20,8 +20,9 @@ import (
 )
 
 var (
-	credentialsCache      = &credentialCache{newKeyedCache[uint, params.ForgeCredentials](0)}
-	giteaCredentialsCache = &credentialCache{newKeyedCache[uint, params.ForgeCredentials](0)}
+	credentialsCache        = &credentialCache{newKeyedCache[uint, params.ForgeCredentials](0)}
+	giteaCredentialsCache   = &credentialCache{newKeyedCache[uint, params.ForgeCredentials](0)}
+	forgejoCredentialsCache = &credentialCache{newKeyedCache[uint, params.ForgeCredentials](0)}
 )
 
 // credentialCache adds the credentials specific compound operations on top
@@ -123,12 +124,33 @@ func GetAllGiteaCredentialsAsMap() map[uint]params.ForgeCredentials {
 	return giteaCredentialsCache.AsMap()
 }
 
+func SetForgejoCredentials(credentials params.ForgeCredentials) {
+	forgejoCredentialsCache.SetCredentials(credentials)
+}
+
+func GetForgejoCredentials(id uint) (params.ForgeCredentials, bool) {
+	return forgejoCredentialsCache.Get(id)
+}
+
+func DeleteForgejoCredentials(id uint) {
+	forgejoCredentialsCache.Delete(id)
+}
+
+func GetAllForgejoCredentials() []params.ForgeCredentials {
+	return forgejoCredentialsCache.GetAllCredentials()
+}
+
+func GetAllForgejoCredentialsAsMap() map[uint]params.ForgeCredentials {
+	return forgejoCredentialsCache.AsMap()
+}
+
 // UpdateCredentialsUsingEndpoint refreshes the endpoint embedded in every
 // cached credential that belongs to it. Endpoint names are unique across
 // forge types, so a name matches credentials in at most one of the caches.
 func UpdateCredentialsUsingEndpoint(ep params.ForgeEndpoint) {
 	credentialsCache.UpdateCredentialsUsingEndpoint(ep)
 	giteaCredentialsCache.UpdateCredentialsUsingEndpoint(ep)
+	forgejoCredentialsCache.UpdateCredentialsUsingEndpoint(ep)
 }
 
 // GetForgeCredentials returns the cached credentials with the given ID for
@@ -140,6 +162,8 @@ func GetForgeCredentials(forgeType params.EndpointType, id uint) (params.ForgeCr
 		return GetGithubCredentials(id)
 	case params.GiteaEndpointType:
 		return GetGiteaCredentials(id)
+	case params.ForgejoEndpointType:
+		return GetForgejoCredentials(id)
 	}
 	return params.ForgeCredentials{}, false
 }

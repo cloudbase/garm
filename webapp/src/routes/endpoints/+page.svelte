@@ -9,7 +9,7 @@
 	import EndpointForm from '$lib/components/forms/EndpointForm.svelte';
 	import { eagerCache, eagerCacheManager } from '$lib/stores/eager-cache.js';
 	import { toastStore } from '$lib/stores/toast.js';
-	import { getForgeIcon, filterEndpoints, changePerPage, paginateItems } from '$lib/utils/common.js';
+	import { getForgeIcon, getForgeDisplayName, filterEndpoints, changePerPage, paginateItems } from '$lib/utils/common.js';
 	import { extractAPIError } from '$lib/utils/apiError';
 	import DataTable from '$lib/components/DataTable.svelte';
 	import { EndpointCell, ActionsCell, GenericCell } from '$lib/components/cells';
@@ -47,7 +47,7 @@
 	let showCreateModal = false;
 	let showEditModal = false;
 	let showDeleteModal = false;
-	let selectedForgeType: 'github' | 'gitea' | '' = 'github';
+	let selectedForgeType: 'github' | 'gitea' | 'forgejo' | '' = 'github';
 	let editingEndpoint: ForgeEndpoint | null = null;
 	let deletingEndpoint: ForgeEndpoint | null = null;
 	// Form state
@@ -351,6 +351,8 @@
 
 			if (formData.endpoint_type === 'github') {
 				await garmApi.createGithubEndpoint(endpointParams);
+			} else if (formData.endpoint_type === 'forgejo') {
+				await garmApi.createForgejoEndpoint(endpointParams);
 			} else {
 				await garmApi.createGiteaEndpoint(endpointParams);
 			}
@@ -383,6 +385,8 @@
 			
 			if (editingEndpoint.endpoint_type === 'github') {
 				await garmApi.updateGithubEndpoint(editingEndpoint.name!, updateParams);
+			} else if (editingEndpoint.endpoint_type === 'forgejo') {
+				await garmApi.updateForgejoEndpoint(editingEndpoint.name!, updateParams);
 			} else {
 				await garmApi.updateGiteaEndpoint(editingEndpoint.name!, updateParams);
 			}
@@ -403,6 +407,8 @@
 		try {
 			if (deletingEndpoint.endpoint_type === 'github') {
 				await garmApi.deleteGithubEndpoint(deletingEndpoint.name!);
+			} else if (deletingEndpoint.endpoint_type === 'forgejo') {
+				await garmApi.deleteForgejoEndpoint(deletingEndpoint.name!);
 			} else {
 				await garmApi.deleteGiteaEndpoint(deletingEndpoint.name!);
 			}
@@ -434,7 +440,7 @@
 	<!-- Header -->
 	<PageHeader
 		title="Endpoints"
-		description="Manage your GitHub and Gitea endpoints for runner management."
+		description="Manage your GitHub, Gitea and Forgejo endpoints for runner management."
 		actionLabel="Add Endpoint"
 		on:action={showCreateEndpointModal}
 	/>
@@ -511,7 +517,7 @@
 						Add Endpoint
 					</h3>
 					<p class="text-sm text-gray-600 dark:text-gray-400 mt-1">
-						Connect to GitHub or Gitea for runner management
+						Connect to GitHub, Gitea or Forgejo for runner management
 					</p>
 				</div>
 				<button on:click={closeModals} class="text-gray-400 hover:text-gray-600 dark:text-gray-300 dark:hover:text-gray-100 cursor-pointer" aria-label="Close modal">
@@ -566,7 +572,7 @@
 							Edit {editingEndpoint.name}
 						</h3>
 						<p class="text-sm text-gray-600 dark:text-gray-400 mt-1">
-							{editingEndpoint.endpoint_type === 'github' ? 'GitHub' : 'Gitea'} endpoint
+							{getForgeDisplayName(editingEndpoint.endpoint_type)} endpoint
 						</p>
 					</div>
 				</div>
@@ -580,7 +586,7 @@
 			<form on:submit|preventDefault={handleUpdateEndpoint} class="p-6 space-y-4">
 				<EndpointForm
 					bind:formData
-					selectedForgeType={editingEndpoint.endpoint_type === 'github' ? 'github' : 'gitea'}
+					selectedForgeType={editingEndpoint.endpoint_type as 'github' | 'gitea' | 'forgejo'}
 					bind:selectedCertFileName
 					showForgeTypeSelector={false}
 					hideNameField={true}

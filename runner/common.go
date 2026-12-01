@@ -18,14 +18,23 @@ func (r *Runner) ResolveForgeCredentialByName(ctx context.Context, credentialsNa
 	if err != nil && !errors.Is(err, runnerErrors.ErrNotFound) {
 		return params.ForgeCredentials{}, fmt.Errorf("error fetching gitea credentials: %w", err)
 	}
-	if githubCred.ID != 0 && giteaCred.ID != 0 {
-		return params.ForgeCredentials{}, runnerErrors.NewBadRequestError("credentials %s are defined for both GitHub and Gitea, please specify the forge type", credentialsName)
+	forgejoCred, err := r.store.GetForgejoCredentialsByName(ctx, credentialsName, false)
+	if err != nil && !errors.Is(err, runnerErrors.ErrNotFound) {
+		return params.ForgeCredentials{}, fmt.Errorf("error fetching forgejo credentials: %w", err)
 	}
-	if githubCred.ID != 0 {
-		return githubCred, nil
+	found := 0
+	var ret params.ForgeCredentials
+	for _, cred := range []params.ForgeCredentials{githubCred, giteaCred, forgejoCred} {
+		if cred.ID != 0 {
+			found++
+			ret = cred
+		}
 	}
-	if giteaCred.ID != 0 {
-		return giteaCred, nil
+	if found > 1 {
+		return params.ForgeCredentials{}, runnerErrors.NewBadRequestError("credentials %s are defined for multiple forges, please specify the forge type", credentialsName)
+	}
+	if found == 1 {
+		return ret, nil
 	}
 	return params.ForgeCredentials{}, runnerErrors.NewBadRequestError("credentials %s not found", credentialsName)
 }

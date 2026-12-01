@@ -3,7 +3,7 @@ import type { Repository, Organization, Enterprise } from '$lib/api/generated/ap
 type Entity = Repository | Organization | Enterprise;
 
 /**
- * Determine the forge type of an entity (e.g. 'github', 'gitea').
+ * Determine the forge type of an entity (e.g. 'github', 'gitea', 'forgejo').
  * Checks forge_type and endpoint.endpoint_type properties.
  */
 export function getEntityForgeType(entity: Entity | null | undefined): string | null {

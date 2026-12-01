@@ -102,6 +102,36 @@ Restart=always
 WantedBy=multi-user.target
 `
 
+var forgejoSystemdUnitTemplate = `[Unit]
+Description=Forgejo Runner ({{.ServiceName}})
+After=network.target
+
+[Service]
+ExecStart=/home/{{.RunAsUser}}/forgejo-runner/forgejo-runner one-job --wait --config /home/{{.RunAsUser}}/forgejo-runner/config.yaml
+User={{.RunAsUser}}
+WorkingDirectory=/home/{{.RunAsUser}}/forgejo-runner
+{{- if .HTTPProxy }}
+Environment="HTTP_PROXY={{.HTTPProxy}}"
+Environment="http_proxy={{.HTTPProxy}}"
+{{- end }}
+{{- if .HTTPSProxy }}
+Environment="HTTPS_PROXY={{.HTTPSProxy}}"
+Environment="https_proxy={{.HTTPSProxy}}"
+{{- end }}
+{{- if .NoProxy }}
+Environment="NO_PROXY={{.NoProxy}}"
+Environment="no_proxy={{.NoProxy}}"
+{{- end }}
+KillMode=process
+KillSignal=SIGTERM
+TimeoutStopSec=5min
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=multi-user.target
+`
+
 func validateInstanceState(ctx context.Context) (params.Instance, error) {
 	status := auth.InstanceRunnerStatus(ctx)
 	if status != params.RunnerPending && status != params.RunnerInstalling {
@@ -145,7 +175,7 @@ func (r *Runner) GetRunnerServiceName(ctx context.Context) (string, error) {
 	return serviceName, nil
 }
 
-func getLabelsForInstance(instance params.Instance) []string {
+func getLabelsForInstance(instance params.Instance, forgeType params.EndpointType) []string {
 	jitEnabled := len(instance.JitConfiguration) > 0
 	if jitEnabled {
 		return []string{}
@@ -166,7 +196,21 @@ func getLabelsForInstance(instance params.Instance) []string {
 
 	labels = append(labels, fmt.Sprintf("%s=%s", controllerLabelPrefix, cache.ControllerInfo().ControllerID.String()))
 	labels = append(labels, fmt.Sprintf("%s=%s", poolIDLabelprefix, instance.PoolID))
+
+	if forgeType == params.ForgejoEndpointType {
+		// Forgejo runner labels are "name:scheme" pairs.
+		labels = forgejoHostLabels(labels)
+	}
 	return labels
+}
+
+// forgejoHostLabels suffixes each label with the "host" label scheme.
+func forgejoHostLabels(labels []string) []string {
+	out := make([]string, 0, len(labels))
+	for _, label := range labels {
+		out = append(out, fmt.Sprintf("%s:host", label))
+	}
+	return out
 }
 
 func (r *Runner) getRunnerInstallTemplateContext(instance params.Instance, entity params.ForgeEntity, token string, extraContext map[string]string) (cloudconfig.InstallRunnerParams, error) {
@@ -188,7 +232,7 @@ func (r *Runner) getRunnerInstallTemplateContext(instance params.Instance, entit
 		RepoURL:           entity.ForgeURL(),
 		MetadataURL:       instance.MetadataURL,
 		RunnerName:        instance.Name,
-		RunnerLabels:      strings.Join(getLabelsForInstance(instance), ","),
+		RunnerLabels:      strings.Join(getLabelsForInstance(instance, entity.Credentials.ForgeType), ","),
 		CallbackURL:       instance.CallbackURL,
 		CallbackToken:     token,
 		TempDownloadToken: foundTools.GetTempDownloadToken(),
@@ -315,7 +359,7 @@ func (r *Runner) GetInstanceMetadata(ctx context.Context) (params.InstanceMetada
 	}
 
 	switch dbEntity.Credentials.ForgeType {
-	case params.GiteaEndpointType, params.GithubEndpointType:
+	case params.GiteaEndpointType, params.GithubEndpointType, params.ForgejoEndpointType:
 	default:
 		return params.InstanceMetadata{}, runnerErrors.NewUnprocessableError("invalid forge type: %s", dbEntity.Credentials.ForgeType)
 	}
@@ -323,7 +367,7 @@ func (r *Runner) GetInstanceMetadata(ctx context.Context) (params.InstanceMetada
 	ctrlInfo := cache.ControllerInfo()
 	ret := params.InstanceMetadata{
 		RunnerName:            instance.Name,
-		RunnerLabels:          getLabelsForInstance(instance),
+		RunnerLabels:          getLabelsForInstance(instance, dbEntity.Credentials.ForgeType),
 		RunnerRegistrationURL: dbEntity.ForgeURL(),
 		MetadataAccess: params.MetadataServiceAccessDetails{
 			CallbackURL: instance.CallbackURL,
@@ -576,6 +620,8 @@ func (r *Runner) GenerateSystemdUnitFile(ctx context.Context, runAsUser string) 
 		unitTemplate, err = template.New("").Parse(githubSystemdUnitTemplate)
 	case params.GiteaEndpointType:
 		unitTemplate, err = template.New("").Parse(giteaSystemdUnitTemplate)
+	case params.ForgejoEndpointType:
+		unitTemplate, err = template.New("").Parse(forgejoSystemdUnitTemplate)
 	default:
 		slog.ErrorContext(r.ctx, "unknown forge type", "forge_type", entity.Credentials.ForgeType)
 		return nil, errors.New("unknown forge type")
@@ -681,6 +727,56 @@ func (r *Runner) GetInstanceGithubRegistrationToken(ctx context.Context) (string
 	}
 
 	return token, nil
+}
+
+// GetInstanceRunnerRegistration pre-registers a runner on the forge for the
+// calling instance and returns its credentials (uuid and runner token). This
+// is the REST based replacement for the deprecated "register" flow, used on
+// forges that support creating runners via their API (Forgejo): the instance
+// configures itself with the returned uuid and runner token instead of
+// registering with a registration token.
+//
+// Pre-registering a runner is not idempotent on the forge side (every call
+// creates a new runner entry), so the result is cached per instance name and
+// bootstrap retries get the same registration back.
+func (r *Runner) GetInstanceRunnerRegistration(ctx context.Context) (params.RunnerRegistration, error) {
+	status := auth.InstanceRunnerStatus(ctx)
+	if status != params.RunnerPending && status != params.RunnerInstalling {
+		return params.RunnerRegistration{}, runnerErrors.ErrUnauthorized
+	}
+
+	instance, err := auth.InstanceParams(ctx)
+	if err != nil {
+		slog.With(slog.Any("error", err)).ErrorContext(
+			ctx, "failed to get instance params")
+		return params.RunnerRegistration{}, runnerErrors.ErrUnauthorized
+	}
+
+	r.runnerRegistrationsMux.Lock()
+	defer r.runnerRegistrationsMux.Unlock()
+	if registration, ok := r.runnerRegistrations[instance.Name]; ok {
+		return registration, nil
+	}
+
+	poolMgr, err := r.getPoolManagerFromInstance(ctx, instance)
+	if err != nil {
+		return params.RunnerRegistration{}, fmt.Errorf("error fetching pool manager for instance %s (%s): %w", instance.Name, instance.PoolID, err)
+	}
+
+	registration, err := poolMgr.RegisterEntityRunner(instance.Name, "runner provisioned by GARM", true)
+	if err != nil {
+		return params.RunnerRegistration{}, fmt.Errorf("error pre-registering runner: %w", err)
+	}
+
+	// Cache before recording the event, so that a failing event write does
+	// not make bootstrap retries pre-register a second runner.
+	r.runnerRegistrations[instance.Name] = registration
+
+	if err := r.store.AddInstanceEvent(ctx, instance.Name, params.FetchTokenEvent, params.EventInfo, "runner was pre-registered on the forge"); err != nil {
+		return params.RunnerRegistration{}, fmt.Errorf("error recording event: %w", err)
+	}
+
+	return registration, nil
 }
 
 func (r *Runner) GetRootCertificateBundle(ctx context.Context) (params.CertificateBundle, error) {

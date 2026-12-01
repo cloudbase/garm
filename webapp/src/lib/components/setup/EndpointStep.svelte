@@ -11,7 +11,7 @@
 	export let endpointName: string = '';
 
 	const dispatch = createEventDispatcher<{
-		complete: { endpointName: string; forgeType: 'github' | 'gitea' };
+		complete: { endpointName: string; forgeType: 'github' | 'gitea' | 'forgejo' };
 	}>();
 
 	let mode: 'existing' | 'create' = 'existing';
@@ -22,7 +22,7 @@
 	let error = '';
 
 	// Create form state
-	let selectedForgeType: 'github' | 'gitea' | '' = 'github';
+	let selectedForgeType: 'github' | 'gitea' | 'forgejo' | '' = 'github';
 	let formData = {
 		name: '',
 		description: '',
@@ -99,12 +99,14 @@
 
 			if (selectedForgeType === 'github') {
 				await garmApi.createGithubEndpoint(endpointParams);
+			} else if (selectedForgeType === 'forgejo') {
+				await garmApi.createForgejoEndpoint(endpointParams);
 			} else {
 				await garmApi.createGiteaEndpoint(endpointParams);
 			}
 
 			toastStore.success('Endpoint Created', `Endpoint ${formData.name} has been created successfully.`);
-			dispatch('complete', { endpointName: formData.name, forgeType: selectedForgeType as 'github' | 'gitea' });
+			dispatch('complete', { endpointName: formData.name, forgeType: selectedForgeType as 'github' | 'gitea' | 'forgejo' });
 		} catch (err) {
 			error = extractAPIError(err);
 		} finally {
@@ -116,7 +118,7 @@
 		if (!selectedEndpoint) return;
 		dispatch('complete', {
 			endpointName: selectedEndpoint.name!,
-			forgeType: selectedEndpoint.endpoint_type as 'github' | 'gitea'
+			forgeType: selectedEndpoint.endpoint_type as 'github' | 'gitea' | 'forgejo'
 		});
 	}
 </script>
@@ -125,7 +127,7 @@
 	<div>
 		<h2 class="text-xl font-semibold text-gray-900 dark:text-white">Select Forge Endpoint</h2>
 		<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-			Choose an existing endpoint or create a new one to connect to GitHub or Gitea.
+			Choose an existing endpoint or create a new one to connect to GitHub, Gitea or Forgejo.
 		</p>
 	</div>
 

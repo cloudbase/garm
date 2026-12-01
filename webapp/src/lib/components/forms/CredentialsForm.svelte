@@ -7,7 +7,7 @@
 	const AuthType = { PAT: 'pat', APP: 'app' } as const;
 
 	const dispatch = createEventDispatcher<{
-		forgeTypeSelect: 'github' | 'gitea';
+		forgeTypeSelect: 'github' | 'gitea' | 'forgejo';
 	}>();
 
 	export let formData = {
@@ -23,7 +23,7 @@
 		reserve_usage_percentage: 0
 	};
 	export let selectedAuthType: typeof AuthType[keyof typeof AuthType] = AuthType.PAT;
-	export let forgeType: 'github' | 'gitea' | '' = '';
+	export let forgeType: 'github' | 'gitea' | 'forgejo' | '' = '';
 	export let endpoints: ForgeEndpoint[] = [];
 	export let showEndpointSelector = false;
 	export let showForgeTypeSelector = false;
@@ -33,7 +33,7 @@
 	// Filter endpoints based on forge type
 	$: filteredEndpoints = forgeType ? endpoints.filter(e => e.endpoint_type === forgeType) : endpoints;
 
-	function handleForgeTypeSelect(event: CustomEvent<'github' | 'gitea'>) {
+	function handleForgeTypeSelect(event: CustomEvent<'github' | 'gitea' | 'forgejo'>) {
 		forgeType = event.detail;
 		formData.name = '';
 		formData.description = '';
@@ -158,19 +158,21 @@
 		</button>
 		<button
 			type="button"
-			on:click={() => { if (forgeType !== 'gitea') handleAuthTypeChange(AuthType.APP); }}
-			disabled={forgeType === 'gitea'}
+			on:click={() => { if (forgeType !== 'gitea' && forgeType !== 'forgejo') handleAuthTypeChange(AuthType.APP); }}
+			disabled={forgeType === 'gitea' || forgeType === 'forgejo'}
 			class="flex-1 py-2 px-4 text-sm font-medium rounded-md border focus:outline-none focus:ring-2 focus:ring-blue-500
 				{selectedAuthType === AuthType.APP
 					? 'bg-blue-600 text-white border-blue-600'
 					: 'bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600'}
-				{forgeType === 'gitea' ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}"
+				{forgeType === 'gitea' || forgeType === 'forgejo' ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}"
 		>
 			App
 		</button>
 	</div>
 	{#if forgeType === 'gitea'}
 		<p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Gitea only supports PAT authentication</p>
+	{:else if forgeType === 'forgejo'}
+		<p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Forgejo only supports PAT authentication</p>
 	{/if}
 </div>
 

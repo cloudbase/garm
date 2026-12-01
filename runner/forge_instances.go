@@ -42,6 +42,8 @@ func (r *Runner) CreateForgeInstance(ctx context.Context, param params.CreateFor
 	switch param.ForgeType {
 	case params.GiteaEndpointType:
 		creds, err = r.store.GetGiteaCredentialsByName(ctx, param.CredentialsName, true)
+	case params.ForgejoEndpointType:
+		creds, err = r.store.GetForgejoCredentialsByName(ctx, param.CredentialsName, true)
 	default:
 		return params.ForgeInstance{}, runnerErrors.NewBadRequestError("unsupported forge type: %s", param.ForgeType)
 	}

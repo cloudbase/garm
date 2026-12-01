@@ -67,7 +67,11 @@ func (g *githubClient) ListEntityHooks(ctx context.Context, opts *github.ListOpt
 	case params.ForgeEntityTypeOrganization:
 		ret, response, err = g.org.ListHooks(ctx, g.entity.Owner, opts)
 	case params.ForgeEntityTypeInstance:
-		ret, response, err = g.listGiteaInstanceHooks(ctx, opts)
+		if g.entity.Credentials.ForgeType == params.ForgejoEndpointType {
+			ret, response, err = g.listForgejoInstanceHooks(ctx, opts)
+		} else {
+			ret, response, err = g.listGiteaInstanceHooks(ctx, opts)
+		}
 	default:
 		return nil, nil, fmt.Errorf("invalid entity type: %s", g.entity.EntityType)
 	}
@@ -92,7 +96,11 @@ func (g *githubClient) GetEntityHook(ctx context.Context, id int64) (ret *github
 	case params.ForgeEntityTypeOrganization:
 		ret, response, err = g.org.GetHook(ctx, g.entity.Owner, id)
 	case params.ForgeEntityTypeInstance:
-		ret, err = g.getGiteaInstanceHook(ctx, id)
+		if g.entity.Credentials.ForgeType == params.ForgejoEndpointType {
+			ret, err = g.getForgejoInstanceHook(ctx, id)
+		} else {
+			ret, err = g.getGiteaInstanceHook(ctx, id)
+		}
 	default:
 		return nil, errors.New("invalid entity type")
 	}
@@ -133,6 +141,8 @@ func (g *githubClient) CreateEntityHook(ctx context.Context, hook *github.Hook) 
 		return g.createGithubEntityHook(ctx, hook)
 	case params.GiteaEndpointType:
 		return g.createGiteaEntityHook(ctx, hook)
+	case params.ForgejoEndpointType:
+		return g.createForgejoEntityHook(ctx, hook)
 	default:
 		return nil, errors.New("invalid entity type")
 	}
@@ -151,7 +161,11 @@ func (g *githubClient) DeleteEntityHook(ctx context.Context, id int64) (ret *git
 	case params.ForgeEntityTypeOrganization:
 		ret, err = g.org.DeleteHook(ctx, g.entity.Owner, id)
 	case params.ForgeEntityTypeInstance:
-		ret, err = g.deleteGiteaInstanceHook(ctx, id)
+		if g.entity.Credentials.ForgeType == params.ForgejoEndpointType {
+			ret, err = g.deleteForgejoInstanceHook(ctx, id)
+		} else {
+			ret, err = g.deleteGiteaInstanceHook(ctx, id)
+		}
 	default:
 		return nil, errors.New("invalid entity type")
 	}
@@ -207,7 +221,11 @@ func (g *githubClient) ListEntityRunners(ctx context.Context, opts *github.ListR
 	case params.ForgeEntityTypeEnterprise:
 		ret, response, err = g.enterprise.ListRunners(ctx, g.entity.Owner, opts)
 	case params.ForgeEntityTypeInstance:
-		ret, response, err = g.listGiteaInstanceRunners(ctx, opts)
+		if g.entity.Credentials.ForgeType == params.ForgejoEndpointType {
+			ret, response, err = g.listForgejoInstanceRunners(ctx, opts)
+		} else {
+			ret, response, err = g.listGiteaInstanceRunners(ctx, opts)
+		}
 	default:
 		return nil, nil, errors.New("invalid entity type")
 	}
@@ -341,7 +359,11 @@ func (g *githubClient) RemoveEntityRunner(ctx context.Context, runnerID int64) e
 	case params.ForgeEntityTypeEnterprise:
 		response, err = g.enterprise.RemoveRunner(ctx, g.entity.Owner, runnerID)
 	case params.ForgeEntityTypeInstance:
-		response, err = g.removeGiteaInstanceRunner(ctx, runnerID)
+		if g.entity.Credentials.ForgeType == params.ForgejoEndpointType {
+			response, err = g.removeForgejoInstanceRunner(ctx, runnerID)
+		} else {
+			response, err = g.removeGiteaInstanceRunner(ctx, runnerID)
+		}
 	default:
 		return errors.New("invalid entity type")
 	}
@@ -379,6 +401,15 @@ func (g *githubClient) CreateEntityRegistrationToken(ctx context.Context) (*gith
 			g.recordOpFailure("CreateEntityRegistrationToken")
 		}
 	}()
+
+	if g.entity.Credentials.ForgeType == params.ForgejoEndpointType {
+		ret, response, err = g.createForgejoRegistrationToken(ctx)
+		if response != nil {
+			g.recordLimits(response.Rate)
+		}
+		err = g.runnersDisabledError(parseError(response, err))
+		return ret, response, err
+	}
 
 	switch g.entity.EntityType {
 	case params.ForgeEntityTypeRepository:
@@ -758,6 +789,8 @@ func Client(ctx context.Context, entity params.ForgeEntity) (common.GithubClient
 		ghClient, err = ghClient.WithEnterpriseURLs(entity.Credentials.APIBaseURL, entity.Credentials.UploadBaseURL)
 	case params.GiteaEndpointType:
 		ghClient, err = withGiteaURLs(ghClient, entity.Credentials.APIBaseURL)
+	case params.ForgejoEndpointType:
+		ghClient, err = withForgejoURLs(ghClient, entity.Credentials.APIBaseURL)
 	}
 
 	if err != nil {

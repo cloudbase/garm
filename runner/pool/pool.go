@@ -515,12 +515,33 @@ func (r *basePoolManager) HandleWorkflowJob(job params.WorkflowJob) error {
 		return fmt.Errorf("error converting job to params: %w", err)
 	}
 
-	canRecord, err := r.restoreCompletedJobRunner(ctx, &jobParams)
-	if err != nil {
-		return fmt.Errorf("error restoring completed job runner: %w", err)
-	}
-	if !canRecord {
-		return nil
+	// Two mechanisms fill in the runner name on a job the forge sent without
+	// one, one per forge family.
+	//
+	// Forgejo payloads carry no runner information (no runner_name or
+	// runner_id). Attribute the job to the instance that was created to
+	// service it, using the job label instances carry from the moment they
+	// are provisioned for a queued job.
+	if jobParams.RunnerName == "" && r.entity.Credentials.ForgeType == params.ForgejoEndpointType {
+		if name, ok := r.instanceNameForJob(ctx, jobParams.WorkflowJobID); ok {
+			slog.DebugContext(ctx, "attributing forgejo job to instance",
+				"workflow_job_id", jobParams.WorkflowJobID,
+				"runner_name", util.SanitizeLogEntry(name))
+			jobParams.RunnerName = name
+		}
+	} else {
+		// Gitea omits the runner name on a completion once the ephemeral
+		// runner has deregistered. Take it from the job we recorded, checked
+		// against the runner ID, and drop completions that do not match it.
+		// Forgejo jobs are attributed above instead: they carry no runner ID,
+		// so the check would reject every one of them.
+		canRecord, err := r.restoreCompletedJobRunner(ctx, &jobParams)
+		if err != nil {
+			return fmt.Errorf("error restoring completed job runner: %w", err)
+		}
+		if !canRecord {
+			return nil
+		}
 	}
 
 	// For in_progress/completed jobs, look up the runner that services the
@@ -604,6 +625,33 @@ func jobIDFromLabels(labels []string) int64 {
 		}
 	}
 	return 0
+}
+
+// instanceNameForJob returns the name of the instance this pool manager
+// provisioned for the given workflow job. Instances created in response to a
+// queued job carry the job ID in their additional labels. This is how jobs
+// from forges that do not report a runner name (Forgejo) are attributed back
+// to the instance that serviced them.
+func (r *basePoolManager) instanceNameForJob(ctx context.Context, workflowJobID int64) (string, bool) {
+	if workflowJobID == 0 {
+		return "", false
+	}
+	instances, err := r.store.ListEntityInstances(ctx, r.entity)
+	if err != nil {
+		slog.With(slog.Any("error", err)).ErrorContext(
+			ctx, "failed to list instances for job attribution",
+			"workflow_job_id", workflowJobID)
+		return "", false
+	}
+	for _, instance := range instances {
+		if instance.ScaleSetID != 0 {
+			continue
+		}
+		if jobIDFromLabels(instance.AditionalLabels) == workflowJobID {
+			return instance.Name, true
+		}
+	}
+	return "", false
 }
 
 // rateLimitTier classifies pool loops by how they consume forge API quota.
@@ -1104,7 +1152,7 @@ func (r *basePoolManager) AddRunner(ctx context.Context, poolID string, aditiona
 	jitConfig := make(map[string]string)
 	var runner *github.Runner
 
-	if !provider.DisableJITConfig() && r.entity.Credentials.ForgeType != params.GiteaEndpointType {
+	if !provider.DisableJITConfig() && r.entity.Credentials.ForgeType != params.GiteaEndpointType && r.entity.Credentials.ForgeType != params.ForgejoEndpointType {
 		jitConfig, runner, err = r.ghcli.GetEntityJITConfig(ctx, name, pool, labels)
 		if err != nil {
 			return fmt.Errorf("failed to generate JIT config: %w", err)
@@ -2524,6 +2572,14 @@ func (r *basePoolManager) GithubRunnerRegistrationToken() (string, error) {
 		return "", fmt.Errorf("error creating runner token: %w", err)
 	}
 	return *tk.Token, nil
+}
+
+func (r *basePoolManager) RegisterEntityRunner(name, description string, ephemeral bool) (params.RunnerRegistration, error) {
+	registration, err := r.ghcli.RegisterEntityRunner(r.ctx, name, description, ephemeral)
+	if err != nil {
+		return params.RunnerRegistration{}, fmt.Errorf("error pre-registering runner: %w", err)
+	}
+	return registration, nil
 }
 
 func (r *basePoolManager) GetWebhookInfo(ctx context.Context) (params.HookInfo, error) {
