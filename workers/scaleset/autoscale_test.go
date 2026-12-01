@@ -71,8 +71,8 @@ func TestAutoscaleRequiresFreshRunnerState(t *testing.T) {
 
 			failedRefresh := make(chan struct{})
 			freshRefresh := make(chan struct{})
-			idle := params.Instance{ID: "idle", Name: "idle", AgentID: 1, Status: commonParams.InstanceRunning, RunnerStatus: params.RunnerIdle}
-			fresh := []params.Instance{{ID: "deleted", Name: "deleted", Status: commonParams.InstanceDeleted}}
+			idle := params.Instance{ID: "idle-id", Name: "idle", AgentID: 1, Status: commonParams.InstanceRunning, RunnerStatus: params.RunnerIdle}
+			fresh := []params.Instance{{ID: "deleted-id", Name: "deleted", Status: commonParams.InstanceDeleted}}
 			if direction == "down" {
 				fresh = append(fresh, idle)
 			}
@@ -87,12 +87,12 @@ func TestAutoscaleRequiresFreshRunnerState(t *testing.T) {
 			store.EXPECT().CreateScaleSetInstance(mock.Anything, uint(4), mock.Anything).
 				RunAndReturn(func(_ context.Context, _ uint, p params.CreateInstanceParams) (params.Instance, error) {
 					localCreates.Add(1)
-					return params.Instance{ID: "new", Name: p.Name, Status: commonParams.InstancePendingCreate}, nil
+					return params.Instance{ID: "new-id", Name: p.Name, Status: commonParams.InstancePendingCreate}, nil
 				}).Maybe()
 			store.EXPECT().UpdateInstance(mock.Anything, "idle", params.UpdateInstanceParams{Status: commonParams.InstancePendingDelete}).
 				RunAndReturn(func(_ context.Context, _ string, _ params.UpdateInstanceParams) (params.Instance, error) {
 					localUpdates.Add(1)
-					return params.Instance{ID: "idle", Name: "idle", Status: commonParams.InstancePendingDelete}, nil
+					return params.Instance{ID: "idle-id", Name: "idle", Status: commonParams.InstancePendingDelete}, nil
 				}).Maybe()
 			w := &Worker{
 				ctx: ctx, store: store, consumerID: entityID, quit: make(chan struct{}),

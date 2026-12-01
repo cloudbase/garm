@@ -57,8 +57,8 @@ func TestReconcileRunnersCleansDeletedRowsAndReplacesStaleCache(t *testing.T) {
 	store.EXPECT().
 		ListScaleSetInstances(mock.Anything, uint(4), false).
 		Return([]params.Instance{
-			{ID: "deleted", Name: "deleted", Status: commonParams.InstanceDeleted, ScaleSetID: 4},
-			{ID: "replacement", Name: "replacement", Status: commonParams.InstancePendingCreate, ScaleSetID: 4},
+			{ID: "deleted-id", Name: "deleted", Status: commonParams.InstanceDeleted, ScaleSetID: 4},
+			{ID: "replacement-id", Name: "replacement", Status: commonParams.InstancePendingCreate, ScaleSetID: 4},
 		}, nil)
 	store.EXPECT().
 		DeleteInstanceByName(mock.Anything, "deleted").
@@ -69,7 +69,7 @@ func TestReconcileRunnersCleansDeletedRowsAndReplacesStaleCache(t *testing.T) {
 		store:    store,
 		scaleSet: params.ScaleSet{ID: 4, MinIdleRunners: 1, MaxRunners: 1},
 		runners: map[string]params.Instance{
-			"stale": {ID: "stale", Name: "stale", Status: commonParams.InstanceRunning, ScaleSetID: 4},
+			"stale-id": {ID: "stale-id", Name: "stale", Status: commonParams.InstanceRunning, ScaleSetID: 4},
 		},
 	}
 
@@ -78,7 +78,7 @@ func TestReconcileRunnersCleansDeletedRowsAndReplacesStaleCache(t *testing.T) {
 	assert.True(t, refreshed)
 	assert.Equal(t, 1, w.runnerCount())
 	assert.Len(t, w.runners, 1)
-	assert.Contains(t, w.runners, "replacement")
+	assert.Contains(t, w.runners, "replacement-id")
 }
 
 func TestReconcileRunnersContinuesAfterCleanupFailure(t *testing.T) {
@@ -86,8 +86,8 @@ func TestReconcileRunnersContinuesAfterCleanupFailure(t *testing.T) {
 	store.EXPECT().
 		ListScaleSetInstances(mock.Anything, uint(4), false).
 		Return([]params.Instance{
-			{ID: "failed", Name: "failed", Status: commonParams.InstanceDeleted, ScaleSetID: 4},
-			{ID: "cleaned", Name: "cleaned", Status: commonParams.InstanceDeleted, ScaleSetID: 4},
+			{ID: "failed-id", Name: "failed", Status: commonParams.InstanceDeleted, ScaleSetID: 4},
+			{ID: "cleaned-id", Name: "cleaned", Status: commonParams.InstanceDeleted, ScaleSetID: 4},
 		}, nil)
 	store.EXPECT().
 		DeleteInstanceByName(mock.Anything, "failed").
@@ -105,7 +105,7 @@ func TestReconcileRunnersContinuesAfterCleanupFailure(t *testing.T) {
 	refreshed, err := w.reconcileRunners()
 	assert.True(t, refreshed)
 	assert.ErrorContains(t, err, "deleting instance failed")
-	assert.NotContains(t, w.runners, "cleaned")
+	assert.NotContains(t, w.runners, "cleaned-id")
 }
 
 func TestReconcileDeletedRunnerCreatesOneReplacement(t *testing.T) {
@@ -161,7 +161,7 @@ func TestReconcileDeletedRunnerCreatesOneReplacement(t *testing.T) {
 	store.EXPECT().
 		ListScaleSetInstances(mock.Anything, uint(scaleSetID), false).
 		Return([]params.Instance{{
-			ID:           "deleted",
+			ID:           "deleted-id",
 			Name:         "deleted",
 			Status:       commonParams.InstanceDeleted,
 			RunnerStatus: params.RunnerIdle,
@@ -187,7 +187,7 @@ func TestReconcileDeletedRunnerCreatesOneReplacement(t *testing.T) {
 			}),
 		).
 		Return(params.Instance{
-			ID:           "replacement",
+			ID:           "replacement-id",
 			Name:         "replacement",
 			Status:       commonParams.InstancePendingCreate,
 			RunnerStatus: params.RunnerPending,
@@ -207,7 +207,7 @@ func TestReconcileDeletedRunnerCreatesOneReplacement(t *testing.T) {
 			MaxRunners:     1,
 		},
 		runners: map[string]params.Instance{
-			"stale": {ID: "stale", Status: commonParams.InstanceRunning},
+			"stale-id": {ID: "stale-id", Status: commonParams.InstanceRunning},
 		},
 	}
 
@@ -220,7 +220,7 @@ func TestReconcileDeletedRunnerCreatesOneReplacement(t *testing.T) {
 	assert.EqualValues(t, 1, registrationRequests.Load())
 	assert.EqualValues(t, 1, jitRequests.Load())
 	assert.Len(t, w.runners, 1)
-	assert.Equal(t, commonParams.InstancePendingCreate, w.runners["replacement"].Status)
+	assert.Equal(t, commonParams.InstancePendingCreate, w.runners["replacement-id"].Status)
 }
 
 func TestMarkScaleSetCreated(t *testing.T) {
