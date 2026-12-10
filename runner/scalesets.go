@@ -19,6 +19,9 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
+	"reflect"
+	"strings"
 
 	runnerErrors "github.com/cloudbase/garm-provider-common/errors"
 	"github.com/cloudbase/garm/auth"
@@ -196,28 +199,23 @@ func (r *Runner) UpdateScaleSetByID(ctx context.Context, scaleSetID uint, param 
 	}
 
 	callback := func(old, newSet params.ScaleSet) error {
-		updateParams := params.RunnerScaleSet{}
-		hasUpdates := false
-		if old.Name != newSet.Name {
-			updateParams.Name = newSet.Name
-			hasUpdates = true
-		}
-
+		updateParams := scalesets.ScaleSetUpdate{}
 		if old.GitHubRunnerGroup != newSet.GitHubRunnerGroup {
 			runnerGroup, err := scalesetCli.GetRunnerGroupByName(ctx, newSet.GitHubRunnerGroup)
 			if err != nil {
 				return fmt.Errorf("error fetching runner group from github: %w", err)
 			}
 			updateParams.RunnerGroupID = runnerGroup.ID
-			hasUpdates = true
 		}
 
 		if old.DisableUpdate != newSet.DisableUpdate {
-			updateParams.RunnerSetting.DisableUpdate = newSet.DisableUpdate
-			hasUpdates = true
+			updateParams.RunnerSetting = &scalesets.RunnerSettingPatch{DisableUpdate: newSet.DisableUpdate}
 		}
 
-		if hasUpdates {
+		if old.Name != newSet.Name {
+			return renameGitHubScaleSet(ctx, scalesetCli, old, newSet, updateParams)
+		}
+		if updateParams.RunnerGroupID != 0 || updateParams.RunnerSetting != nil {
 			_, err := scalesetCli.UpdateRunnerScaleSet(ctx, newSet.ScaleSetID, updateParams)
 			if err != nil {
 				return fmt.Errorf("failed to update scaleset in github: %w", err)
@@ -231,6 +229,103 @@ func (r *Runner) UpdateScaleSetByID(ctx context.Context, scaleSetID uint, param 
 		return params.ScaleSet{}, fmt.Errorf("error updating pool: %w", err)
 	}
 	return newScaleSet, nil
+}
+
+// renameGitHubScaleSet binds the update to the existing remote ID. The
+// caller's open store transaction rolls back when the remote state is uncertain.
+func renameGitHubScaleSet(ctx context.Context, cli *scalesets.ScaleSetClient, old, next params.ScaleSet, update scalesets.ScaleSetUpdate) error {
+	if old.ID == 0 || old.ID != next.ID || old.ScaleSetID <= 0 || old.ScaleSetID != next.ScaleSetID {
+		return fmt.Errorf("cannot rename a scale set with inconsistent identity")
+	}
+	if strings.EqualFold(old.Name, next.Name) {
+		return runnerErrors.NewBadRequestError("case-only scale set rename is ambiguous")
+	}
+	// Tags are create-time configuration. Reuse the same label derivation
+	// for both names so an explicitly configured old-name tag is retained.
+	routing := params.CreateScaleSetParams{Name: old.Name, Labels: make([]string, 0, len(old.Tags))}
+	for _, tag := range old.Tags {
+		routing.Labels = append(routing.Labels, tag.Name)
+	}
+	oldLabels, err := scaleSetLabelTypes(routing.GitHubLabels())
+	if err != nil {
+		return fmt.Errorf("invalid existing scale set labels: %w", err)
+	}
+	routing.Name = next.Name
+	update.Labels = routing.GitHubLabels()
+	expectedLabels, err := scaleSetLabelTypes(update.Labels)
+	if err != nil {
+		return fmt.Errorf("invalid requested scale set labels: %w", err)
+	}
+	update.Name = next.Name
+
+	before, err := cli.GetRunnerScaleSetByID(ctx, old.ScaleSetID)
+	if err != nil {
+		return fmt.Errorf("failed to read GitHub scale set before rename: %w", err)
+	}
+	if before.ID != old.ScaleSetID || before.Name != old.Name || before.RunnerGroupID <= 0 ||
+		!matchesScaleSetLabels(oldLabels, before.Labels) {
+		return fmt.Errorf("GitHub scale set identity or labels differ from existing configuration; reconcile before renaming")
+	}
+
+	// Copy the verification state before issuing PATCH. Labels are compared
+	// with a separate, validated map. Statistics and job URLs are not settings.
+	expected := params.RunnerScaleSet{
+		ID: before.ID, Name: next.Name, RunnerGroupID: before.RunnerGroupID,
+		RunnerSetting: before.RunnerSetting,
+	}
+	if before.Enabled != nil {
+		enabled := *before.Enabled
+		expected.Enabled = &enabled
+	}
+	if update.RunnerGroupID != 0 {
+		expected.RunnerGroupID = update.RunnerGroupID
+	}
+	if update.RunnerSetting != nil {
+		expected.RunnerSetting.DisableUpdate = update.RunnerSetting.DisableUpdate
+	}
+
+	response, patchErr := cli.UpdateRunnerScaleSet(ctx, old.ScaleSetID, update)
+	observed, getErr := cli.GetRunnerScaleSetByID(ctx, old.ScaleSetID)
+	if getErr != nil {
+		return fmt.Errorf("scale set rename outcome unverified: %w", errors.Join(patchErr, getErr))
+	}
+	if !matchesScaleSetRename(expected, expectedLabels, observed) {
+		return errors.Join(patchErr, errors.New("scale set rename was not confirmed by an independent GitHub read"))
+	}
+	if patchErr == nil && !matchesScaleSetRename(expected, expectedLabels, response) {
+		return fmt.Errorf("scale set rename PATCH response disagrees with independently verified state; reconcile before retrying")
+	}
+	// A lost or undecodable PATCH response can still be resolved without
+	// another write when an independent read confirms the full planned state.
+	return nil
+}
+
+func scaleSetLabelTypes(labels []params.Label) (map[string]string, error) {
+	if len(labels) == 0 {
+		return nil, fmt.Errorf("scale set labels are missing or empty")
+	}
+	types := make(map[string]string, len(labels))
+	folded := make(map[string]bool, len(labels))
+	for _, label := range labels {
+		key := strings.ToLower(label.Name)
+		if label.Name == "" || strings.TrimSpace(label.Name) != label.Name || label.Type != "System" || folded[key] {
+			return nil, fmt.Errorf("invalid label name, type, or duplicate")
+		}
+		types[label.Name] = label.Type
+		folded[key] = true
+	}
+	return types, nil
+}
+
+func matchesScaleSetLabels(expected map[string]string, labels []params.Label) bool {
+	actual, err := scaleSetLabelTypes(labels)
+	return err == nil && maps.Equal(expected, actual)
+}
+
+func matchesScaleSetRename(expected params.RunnerScaleSet, labels map[string]string, actual params.RunnerScaleSet) bool {
+	return expected.ID == actual.ID && expected.Name == actual.Name &&
+		expected.RunnerGroupID == actual.RunnerGroupID && expected.RunnerSetting == actual.RunnerSetting &&
+		reflect.DeepEqual(expected.Enabled, actual.Enabled) && matchesScaleSetLabels(labels, actual.Labels)
 }
 
 func (r *Runner) CreateEntityScaleSet(ctx context.Context, entityType params.ForgeEntityType, entityID string, param params.CreateScaleSetParams) (scaleSetRet params.ScaleSet, err error) {
