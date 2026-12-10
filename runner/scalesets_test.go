@@ -320,6 +320,9 @@ func TestUpdateScaleSetRoutingLabels(t *testing.T) {
 			} else {
 				require.NoError(t, err)
 				localBefore.Name = newName
+				// GORM advances this audit timestamp when it commits a change.
+				require.False(t, result.UpdatedAt.Before(localBefore.UpdatedAt))
+				localBefore.UpdatedAt = result.UpdatedAt
 				if tt.allowRunnerUpdate {
 					localBefore.DisableUpdate = false
 				}
