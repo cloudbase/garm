@@ -165,7 +165,19 @@ func (s *ScaleSetClient) CreateRunnerScaleSet(ctx context.Context, runnerScaleSe
 	return createdRunnerScaleSet, nil
 }
 
-func (s *ScaleSetClient) UpdateRunnerScaleSet(ctx context.Context, runnerScaleSetID int, runnerScaleSet params.RunnerScaleSet) (_ params.RunnerScaleSet, err error) {
+// ScaleSetUpdate contains only mutable fields of the scale set PATCH.
+type ScaleSetUpdate struct {
+	Name          string              `json:"name,omitempty"`
+	RunnerGroupID int64               `json:"runnerGroupId,omitempty"`
+	Labels        []params.Label      `json:"labels,omitempty"`
+	RunnerSetting *RunnerSettingPatch `json:"RunnerSetting,omitempty"`
+}
+
+type RunnerSettingPatch struct {
+	DisableUpdate bool `json:"disableUpdate"`
+}
+
+func (s *ScaleSetClient) UpdateRunnerScaleSet(ctx context.Context, runnerScaleSetID int, runnerScaleSet ScaleSetUpdate) (_ params.RunnerScaleSet, err error) {
 	s.recordOperation("UpdateRunnerScaleSet")
 	defer func() {
 		if err != nil {

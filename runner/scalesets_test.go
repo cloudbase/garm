@@ -16,9 +16,12 @@ package runner
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -41,6 +44,7 @@ const apiBasePath = "/api/v3"
 type fakeGithub struct {
 	actionsServiceStatus int
 	deleteStatus         int
+	configure            func(*http.ServeMux)
 }
 
 func (f fakeGithub) serve(t *testing.T) *httptest.Server {
@@ -61,6 +65,9 @@ func (f fakeGithub) serve(t *testing.T) *httptest.Server {
 	mux.HandleFunc("DELETE /pipeline/_apis/runtime/runnerscalesets/{id}", func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(f.deleteStatus)
 	})
+	if f.configure != nil {
+		f.configure(mux)
+	}
 	srv = httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
 	return srv
@@ -140,4 +147,216 @@ func TestDeleteScaleSetByID(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestUpdateScaleSetRoutingLabels(t *testing.T) {
+	const remote = "/pipeline/_apis/runtime/runnerscalesets/7"
+	const oldLabel = `{"name":"old","type":"System"}`
+	const newLabel = `{"name":"new","type":"System"}`
+	const linuxLabel = `{"name":"linux","type":"System"}`
+
+	tests := []struct {
+		name              string
+		tags              []string
+		newName           string
+		before            string
+		want              string
+		patch             string
+		readback          string
+		patchCode         int
+		change            func(*params.RunnerScaleSet)
+		allowRunnerUpdate bool
+		wantGets          int
+		wantPatch         bool
+		wantError         bool
+	}{
+		{name: "unchanged name stays local", newName: "old"},
+		{name: "rename only", wantGets: 2, wantPatch: true},
+		{name: "rename with explicit disable-update false", allowRunnerUpdate: true, wantGets: 2, wantPatch: true},
+		{name: "explicit tag and unordered response", tags: []string{"linux"}, before: oldLabel + "," + linuxLabel, want: newLabel + "," + linuxLabel, readback: linuxLabel + "," + newLabel, wantGets: 2, wantPatch: true},
+		{name: "explicit old name", tags: []string{"old"}, want: newLabel + "," + oldLabel, wantGets: 2, wantPatch: true},
+		{name: "explicit target name", tags: []string{"new"}, before: oldLabel + "," + newLabel, wantGets: 2, wantPatch: true},
+		{name: "unknown remote label holds", before: oldLabel + "," + linuxLabel, wantGets: 1, wantError: true},
+		{name: "unknown remote label type holds", before: `{"name":"old","type":"Other"}`, wantGets: 1, wantError: true},
+		{name: "case collision holds", tags: []string{"New"}, wantError: true},
+		{name: "case-only rename holds", newName: "OLD", wantError: true},
+		{name: "PATCH response mismatch", patch: oldLabel, wantGets: 2, wantPatch: true, wantError: true},
+		{name: "independent read sees stale labels", readback: oldLabel, wantGets: 2, wantPatch: true, wantError: true},
+		{name: "independent read sees wrong ID", change: func(s *params.RunnerScaleSet) { s.ID++ }, wantGets: 2, wantPatch: true, wantError: true},
+		{name: "independent read sees wrong group", change: func(s *params.RunnerScaleSet) { s.RunnerGroupID++ }, wantGets: 2, wantPatch: true, wantError: true},
+		{name: "independent read sees wrong settings", change: func(s *params.RunnerScaleSet) { s.RunnerSetting.IsElastic = false }, wantGets: 2, wantPatch: true, wantError: true},
+		{name: "independent read sees missing enabled", change: func(s *params.RunnerScaleSet) { s.Enabled = nil }, wantGets: 2, wantPatch: true, wantError: true},
+		{name: "independent read sees absent labels", readback: "absent", wantGets: 2, wantPatch: true, wantError: true},
+		{name: "independent read sees null labels", readback: "null", wantGets: 2, wantPatch: true, wantError: true},
+		{name: "independent read sees empty labels", readback: "[]", wantGets: 2, wantPatch: true, wantError: true},
+		{name: "independent read unavailable", readback: "error", wantGets: 2, wantPatch: true, wantError: true},
+		{name: "failed PATCH did not converge", patchCode: http.StatusBadRequest, readback: oldLabel, wantGets: 2, wantPatch: true, wantError: true},
+		{name: "ambiguous PATCH independently confirmed", patchCode: http.StatusInternalServerError, wantGets: 2, wantPatch: true},
+		{name: "malformed PATCH response independently confirmed", patch: "malformed", wantGets: 2, wantPatch: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			newName := tt.newName
+			if newName == "" {
+				newName = "new"
+			}
+			beforeLabels := tt.before
+			if beforeLabels == "" {
+				beforeLabels = oldLabel
+			}
+			wantLabels := tt.want
+			if wantLabels == "" {
+				wantLabels = newLabel
+			}
+			patchLabels := tt.patch
+			if patchLabels == "" {
+				patchLabels = wantLabels
+			}
+			readbackLabels := tt.readback
+			if readbackLabels == "" {
+				readbackLabels = wantLabels
+			}
+
+			enabled := true
+			writeSnapshot := func(w http.ResponseWriter, name, labels string, change func(*params.RunnerScaleSet)) {
+				set := params.RunnerScaleSet{
+					ID: 7, Name: name, RunnerGroupID: 11, Enabled: &enabled,
+					RunnerSetting: params.RunnerSetting{Ephemeral: true, IsElastic: true, DisableUpdate: true},
+				}
+				if tt.allowRunnerUpdate && name == newName {
+					set.RunnerSetting.DisableUpdate = false
+				}
+				if labels != "null" && labels != "[]" && labels != "absent" {
+					if err := json.Unmarshal([]byte("["+labels+"]"), &set.Labels); err != nil {
+						t.Errorf("decode mock snapshot: %v", err)
+						w.WriteHeader(http.StatusInternalServerError)
+						return
+					}
+				}
+				if change != nil {
+					change(&set)
+				}
+				// Keep absent, null and explicitly empty collections distinguishable on the wire.
+				if labels == "null" || labels == "[]" {
+					_ = json.NewEncoder(w).Encode(struct {
+						params.RunnerScaleSet
+						Labels json.RawMessage `json:"labels"`
+					}{set, json.RawMessage(labels)})
+					return
+				}
+				_ = json.NewEncoder(w).Encode(set)
+			}
+
+			var mu sync.Mutex
+			var gets int
+			var patches []string
+			gh := fakeGithub{configure: func(mux *http.ServeMux) {
+				mux.HandleFunc("GET "+remote, func(w http.ResponseWriter, _ *http.Request) {
+					mu.Lock()
+					defer mu.Unlock()
+					gets++
+					switch {
+					case gets == 1:
+						writeSnapshot(w, "old", beforeLabels, nil)
+					case readbackLabels == "error":
+						w.WriteHeader(http.StatusServiceUnavailable)
+					default:
+						writeSnapshot(w, newName, readbackLabels, tt.change)
+					}
+				})
+				mux.HandleFunc("PATCH "+remote, func(w http.ResponseWriter, req *http.Request) {
+					mu.Lock()
+					defer mu.Unlock()
+					if gets != 1 {
+						t.Errorf("PATCH should follow one independent pre-read, got %d", gets)
+					}
+					body, err := io.ReadAll(req.Body)
+					if err != nil {
+						t.Errorf("read PATCH: %v", err)
+					}
+					patches = append(patches, string(body))
+					switch {
+					case tt.patchCode != 0:
+						w.WriteHeader(tt.patchCode)
+					case patchLabels == "malformed":
+						_, _ = io.WriteString(w, "{")
+					default:
+						writeSnapshot(w, newName, patchLabels, nil)
+					}
+				})
+			}}
+			srv := gh.serve(t)
+			db, err := database.NewDatabase(context.Background(), garmTesting.GetTestSqliteDBConfig(t))
+			require.NoError(t, err)
+			ctx := garmTesting.ImpersonateAdminContext(context.Background(), db, t)
+			endpoint, err := db.CreateGithubEndpoint(ctx, params.CreateGithubEndpointParams{
+				Name: "fake-github", APIBaseURL: srv.URL + apiBasePath + "/",
+				UploadBaseURL: srv.URL + "/api/uploads/", BaseURL: srv.URL,
+			})
+			require.NoError(t, err)
+			creds := garmTesting.CreateTestGithubCredentials(ctx, "fake-github-creds", db, t, endpoint)
+			repo, err := db.CreateRepository(ctx, "test-owner", "test-repo", creds, "fixture", params.PoolBalancerTypeRoundRobin, false)
+			require.NoError(t, err)
+			entity, err := repo.GetEntity()
+			require.NoError(t, err)
+			set, err := db.CreateEntityScaleSet(ctx, entity, params.CreateScaleSetParams{
+				Name: "old", ScaleSetID: 7, ProviderName: "test-provider", MaxRunners: 4, MinIdleRunners: 2,
+				Image: "test-image", Flavor: "test-flavor", GitHubRunnerGroup: "Default",
+				Enabled: true, DisableUpdate: true, Labels: tt.tags,
+			})
+			require.NoError(t, err)
+			localBefore, err := db.GetScaleSetByID(ctx, set.ID)
+			require.NoError(t, err)
+			r := &Runner{ctx: ctx, store: db}
+			update := params.UpdateScaleSetParams{Name: newName}
+			if tt.allowRunnerUpdate {
+				disable := false
+				update.DisableUpdate = &disable
+			}
+			result, err := r.UpdateScaleSetByID(ctx, set.ID, update)
+			if tt.wantError {
+				require.Error(t, err)
+				require.Zero(t, result.ID)
+			} else {
+				require.NoError(t, err)
+				localBefore.Name = newName
+				// GORM advances this audit timestamp when it commits a change.
+				require.False(t, result.UpdatedAt.Before(localBefore.UpdatedAt))
+				localBefore.UpdatedAt = result.UpdatedAt
+				if tt.allowRunnerUpdate {
+					localBefore.DisableUpdate = false
+				}
+				require.Equal(t, localBefore, result)
+			}
+			localAfter, err := db.GetScaleSetByID(ctx, set.ID)
+			require.NoError(t, err)
+			require.Equal(t, localBefore, localAfter)
+
+			mu.Lock()
+			defer mu.Unlock()
+			require.Equal(t, tt.wantGets, gets)
+			if tt.wantPatch {
+				require.Len(t, patches, 1)
+				wantBody := fmt.Sprintf(`{"name":%q,"labels":[%s]}`, newName, wantLabels)
+				if tt.allowRunnerUpdate {
+					wantBody = fmt.Sprintf(`{"name":%q,"labels":[%s],"RunnerSetting":{"disableUpdate":false}}`, newName, wantLabels)
+				}
+				require.JSONEq(t, wantBody, patches[0])
+			} else {
+				require.Empty(t, patches)
+			}
+		})
+	}
+}
+
+func TestScaleSetLabelEvidenceIsIndependent(t *testing.T) {
+	labels := []params.Label{{Name: "old", Type: "System"}, {Name: "tag", Type: "System"}}
+	expected, err := scaleSetLabelTypes(labels)
+	require.NoError(t, err)
+
+	labels[0].Name = "changed"
+	require.False(t, matchesScaleSetLabels(expected, labels))
+	require.True(t, matchesScaleSetLabels(expected, []params.Label{{Name: "tag", Type: "System"}, {Name: "old", Type: "System"}}))
+	_, err = scaleSetLabelTypes([]params.Label{{Name: "old", Type: "System"}, {Name: "Old", Type: "System"}})
+	require.Error(t, err)
 }

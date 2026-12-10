@@ -800,7 +800,7 @@ func (s CreateScaleSetParams) GitHubLabels() []Label {
 			continue
 		}
 		seen[l] = true
-		labels = append(labels, Label{Name: l})
+		labels = append(labels, Label{Name: l, Type: "System"})
 	}
 	return labels
 }
