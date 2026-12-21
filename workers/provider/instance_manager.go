@@ -590,6 +590,12 @@ func (i *instanceManager) loop() {
 	defer i.Stop()
 	ticker := time.NewTicker(5 * time.Second)
 	defer ticker.Stop()
+	if err := i.consolidateState(); err != nil {
+		if errors.Is(err, ErrInstanceDeleted) {
+			return
+		}
+		slog.ErrorContext(i.ctx, "consolidating state", "error", err)
+	}
 	for {
 		select {
 		case <-i.quit:
