@@ -116,7 +116,7 @@ func (e *EntityCache) UpdateCredentialsInAffectedEntities(creds params.ForgeCred
 	defer e.mux.Unlock()
 
 	for entityID, cache := range e.entities {
-		if cache.Entity.Credentials.GetID() == creds.GetID() {
+		if cache.Entity.Credentials.SameAs(creds) {
 			cache.Entity.Credentials = creds
 			e.entities[entityID] = cache
 		}
@@ -398,11 +398,7 @@ func (e *EntityCache) GetEntitiesUsingCredentials(creds params.ForgeCredentials)
 
 	var entities []params.ForgeEntity
 	for _, cache := range e.entities {
-		if cache.Entity.Credentials.ForgeType != creds.ForgeType {
-			continue
-		}
-
-		if cache.Entity.Credentials.GetID() == creds.GetID() {
+		if cache.Entity.Credentials.SameAs(creds) {
 			entities = append(entities, cache.Entity)
 		}
 	}

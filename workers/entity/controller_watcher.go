@@ -107,7 +107,7 @@ func (c *Controller) handleCredentialsUpdateEvent(event dbCommon.ChangePayload) 
 
 		worker.mux.Lock()
 		defer worker.mux.Unlock()
-		if worker.Entity.Credentials.GetID() != creds.GetID() {
+		if !worker.Entity.Credentials.SameAs(creds) {
 			return true
 		}
 		slog.InfoContext(c.ctx, "propagating credential update to non-running worker", "entity_id", worker.Entity.ID)

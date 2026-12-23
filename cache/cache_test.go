@@ -799,6 +799,24 @@ func (c *CacheTestSuite) TestUpdateCredentialsInAffectedEntities() {
 	c.Require().Equal(credentials.Description, cachedEntity2.Credentials.Description)
 }
 
+func (c *CacheTestSuite) TestUpdateCredentialsIgnoresSameIDOfOtherForge() {
+	githubCreds := params.ForgeCredentials{ID: 1, Name: "github", ForgeType: params.GithubEndpointType}
+	giteaCreds := params.ForgeCredentials{ID: 1, Name: "gitea", ForgeType: params.GiteaEndpointType}
+
+	SetEntity(params.ForgeEntity{ID: "github-org", Credentials: githubCreds})
+	SetEntity(params.ForgeEntity{ID: "gitea-org", Credentials: giteaCreds})
+
+	SetGithubCredentials(githubCreds)
+	SetGiteaCredentials(giteaCreds)
+
+	githubOrg, ok := GetEntity("github-org")
+	c.Require().True(ok)
+	c.Require().Equal(githubCreds, githubOrg.Credentials)
+	giteaOrg, ok := GetEntity("gitea-org")
+	c.Require().True(ok)
+	c.Require().Equal(giteaCreds, giteaOrg.Credentials)
+}
+
 func (c *CacheTestSuite) TestSetGiteaEntity() {
 	credentials := params.ForgeCredentials{
 		ID:          1,
