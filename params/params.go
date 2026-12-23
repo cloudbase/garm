@@ -1323,6 +1323,11 @@ func (g ForgeCredentials) GetID() uint {
 	return g.ID
 }
 
+// SameAs compares the forge type too, as GitHub and Gitea credentials can have the same ID.
+func (g ForgeCredentials) SameAs(other ForgeCredentials) bool {
+	return g.ForgeType == other.ForgeType && g.ID == other.ID
+}
+
 // reserveThreshold returns the number of API calls held in reserve for
 // critical operations (such as removing runners that finished their jobs).
 // Zero when usage reservation is disabled or no rate limit was observed.

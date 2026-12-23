@@ -227,12 +227,7 @@ func WithForgeCredentialsFilter(creds params.ForgeCredentials) dbCommon.PayloadF
 		if !ok {
 			return false
 		}
-		// Gite and Github creds have different models. The ID is uint, so we
-		// need to explicitly check their type, or risk a clash.
-		if forgeCreds.ForgeType != creds.ForgeType {
-			return false
-		}
-		return forgeCreds.GetID() == creds.GetID()
+		return forgeCreds.SameAs(creds)
 	}
 }
 
