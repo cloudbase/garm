@@ -35,6 +35,7 @@ import (
 	"github.com/cloudbase/garm/params"
 	"github.com/cloudbase/garm/runner/common"
 	garmUtil "github.com/cloudbase/garm/util"
+	"github.com/cloudbase/garm/util/github/scalesets"
 	workersCommon "github.com/cloudbase/garm/workers/common"
 )
 
@@ -98,6 +99,14 @@ type Worker struct {
 	eventQueue *workersCommon.UnboundedChan[dbCommon.ChangePayload]
 
 	listener *scaleSetListener
+
+	// scaleSetCli is shared by everything this worker does, because it caches
+	// the actions service token and keeps connections open. It is replaced
+	// when the entity worker installs a new github client. It has its own
+	// mutex, as GetScaleSetClient() is called both with and without mux held.
+	scaleSetCli       *scalesets.ScaleSetClient
+	scaleSetCliSource common.GithubClient
+	scaleSetCliMux    sync.Mutex
 
 	mux     sync.Mutex
 	running bool

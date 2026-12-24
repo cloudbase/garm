@@ -39,10 +39,18 @@ func (w *Worker) GetScaleSetClient() (*scalesets.ScaleSetClient, error) {
 	if !ok {
 		return nil, fmt.Errorf("getting github client: %w", err)
 	}
+
+	w.scaleSetCliMux.Lock()
+	defer w.scaleSetCliMux.Unlock()
+	if w.scaleSetCli != nil && w.scaleSetCliSource == ghCli {
+		return w.scaleSetCli, nil
+	}
 	scaleSetClient, err := scalesets.NewClient(ghCli)
 	if err != nil {
 		return nil, fmt.Errorf("creating scale set client: %w", err)
 	}
+	w.scaleSetCli = scaleSetClient
+	w.scaleSetCliSource = ghCli
 
 	return scaleSetClient, nil
 }
