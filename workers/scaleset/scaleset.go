@@ -184,8 +184,9 @@ func (w *Worker) ensureScaleSetInGitHub() error {
 		return fmt.Errorf("failed to reset last message id: %w", err)
 	}
 	w.scaleSet.ScaleSetID = runnerScaleSet.ID
-	// The watcher consumer is not registered yet at this point, so the update
-	// above does not reach us. The listener takes its cursor from here.
+	// The update above only comes back to us through the watcher, and may be
+	// missed as the consumer is not registered yet. The listener copies its
+	// cursor once, when it is created, so reset it here.
 	w.scaleSet.LastMessageID = 0
 
 	return nil
