@@ -66,6 +66,7 @@ func NewWorker(ctx context.Context, store dbCommon.Store, scaleSet params.ScaleS
 		entity:         entity,
 		runners:        make(map[string]params.Instance),
 		pseudoPoolID:   garmUtil.ScaleSetPseudoPoolID(scalesetEntity.ID, scaleSet.ID),
+		autoScaleCh:    make(chan struct{}, 1),
 	}, nil
 }
 
@@ -116,6 +117,10 @@ type Worker struct {
 	// scalingPauseReason tracks why scaling is paused, so pause/resume
 	// transitions are logged once instead of on every autoscale tick.
 	scalingPauseReason string
+
+	// autoScaleCh wakes handleAutoScale ahead of its next tick. Capacity 1;
+	// wakeups coalesce.
+	autoScaleCh chan struct{}
 }
 
 func (w *Worker) ensureScaleSetInGitHub() error {
@@ -799,6 +804,14 @@ func (w *Worker) handleScaleSetEvent(event dbCommon.ChangePayload) {
 			}
 		}
 		w.scaleSet = scaleSet
+		if w.usableRunnerCount() < w.targetRunners() {
+			// Jobs are waiting for these runners, so don't sit out the tick.
+			// Scaling down is not urgent and stays on the ticker.
+			select {
+			case w.autoScaleCh <- struct{}{}:
+			default:
+			}
+		}
 		w.mux.Unlock()
 	default:
 		slog.DebugContext(w.ctx, "invalid operation type; ignoring", "operation_type", event.Operation)
@@ -1168,7 +1181,9 @@ func (w *Worker) waitForToolsOrCancel() (hasTools, stopped bool) {
 	defer ticker.Stop()
 	select {
 	case <-ticker.C:
+		w.mux.Lock()
 		entity, err := w.scaleSet.GetEntity()
+		w.mux.Unlock()
 		if err != nil {
 			slog.ErrorContext(w.ctx, "error getting entity", "error", err)
 		}
@@ -1367,36 +1382,38 @@ func (w *Worker) handleAutoScale() {
 		case <-w.ctx.Done():
 			return
 		case <-ticker.C:
-			w.mux.Lock()
-			for _, instance := range w.runners {
-				if err := w.handleInstanceCleanup(instance); err != nil {
-					slog.ErrorContext(w.ctx, "error cleaning up instance", "instance_id", instance.ID, "error", err)
-				}
-			}
-
-			// Instance cleanup above is database-only and always runs; the
-			// scaling decisions below talk to the forge and pause while rate
-			// limited or while our credentials are rejected.
-			if w.scalingPausedLocked() {
-				w.mux.Unlock()
-				continue
-			}
-
-			usable, target := w.usableRunnerCount(), w.targetRunners()
-			if usable == target {
-				lastMsgDebugLog("desired runner count reached", target, usable)
-				w.mux.Unlock()
-				continue
-			}
-
-			if usable < target {
-				lastMsgDebugLog("scaling up", target, usable)
-				w.handleScaleUp()
-			} else {
-				lastMsgDebugLog("attempting to scale down", target, usable)
-				w.handleScaleDown()
-			}
-			w.mux.Unlock()
+		case <-w.autoScaleCh:
 		}
+
+		w.mux.Lock()
+		for _, instance := range w.runners {
+			if err := w.handleInstanceCleanup(instance); err != nil {
+				slog.ErrorContext(w.ctx, "error cleaning up instance", "instance_id", instance.ID, "error", err)
+			}
+		}
+
+		// Instance cleanup above is database-only and always runs; the
+		// scaling decisions below talk to the forge and pause while rate
+		// limited or while our credentials are rejected.
+		if w.scalingPausedLocked() {
+			w.mux.Unlock()
+			continue
+		}
+
+		usable, target := w.usableRunnerCount(), w.targetRunners()
+		if usable == target {
+			lastMsgDebugLog("desired runner count reached", target, usable)
+			w.mux.Unlock()
+			continue
+		}
+
+		if usable < target {
+			lastMsgDebugLog("scaling up", target, usable)
+			w.handleScaleUp()
+		} else {
+			lastMsgDebugLog("attempting to scale down", target, usable)
+			w.handleScaleDown()
+		}
+		w.mux.Unlock()
 	}
 }
