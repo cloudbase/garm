@@ -64,7 +64,8 @@ func (s *ScaleSetClient) getActionServiceInfo(ctx context.Context) (_ params.Act
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", fmt.Sprintf("RemoteAuth %s", *s.runnerRegistrationToken.Token))
 
-	resp, err := s.Do(req)
+	// Not using Do() here. It takes the mutex our caller already holds.
+	resp, err := s.doWithClient(s.httpClient, req)
 	if err != nil {
 		if errors.Is(err, runnerErrors.ErrNotFound) {
 			return params.ActionsServiceAdminInfoResponse{}, runnerErrors.NewConflictError(
@@ -88,7 +89,9 @@ func (s *ScaleSetClient) getActionServiceInfo(ctx context.Context) (_ params.Act
 	return info, nil
 }
 
-func (s *ScaleSetClient) ensureAdminInfo(ctx context.Context) error {
+// ensureAdminInfo returns the actions service URL and token, refreshing them
+// if they are missing or about to expire.
+func (s *ScaleSetClient) ensureAdminInfo(ctx context.Context) (params.ActionsServiceAdminInfoResponse, error) {
 	s.mux.Lock()
 	defer s.mux.Unlock()
 
@@ -101,7 +104,7 @@ func (s *ScaleSetClient) ensureAdminInfo(ctx context.Context) error {
 	if now.After(expiresAt) || s.runnerRegistrationToken == nil {
 		token, _, err := s.ghCli.CreateEntityRegistrationToken(ctx)
 		if err != nil {
-			return fmt.Errorf("failed to fetch runner registration token: %w", err)
+			return params.ActionsServiceAdminInfoResponse{}, fmt.Errorf("failed to fetch runner registration token: %w", err)
 		}
 		s.runnerRegistrationToken = token
 	}
@@ -109,10 +112,25 @@ func (s *ScaleSetClient) ensureAdminInfo(ctx context.Context) error {
 	if s.actionsServiceInfo == nil || s.actionsServiceInfo.ExpiresIn(2*time.Minute) {
 		info, err := s.getActionServiceInfo(ctx)
 		if err != nil {
-			return fmt.Errorf("failed to get action service info: %w", err)
+			// The token may have been revoked. Get a new one next time.
+			s.runnerRegistrationToken = nil
+			return params.ActionsServiceAdminInfoResponse{}, fmt.Errorf("failed to get action service info: %w", err)
 		}
 		s.actionsServiceInfo = &info
 	}
 
-	return nil
+	return *s.actionsServiceInfo, nil
+}
+
+// dropAdminInfo forgets the cached tokens if the rejected request used them,
+// so that the next request starts with fresh ones.
+func (s *ScaleSetClient) dropAdminInfo(rejected *http.Request) {
+	s.mux.Lock()
+	defer s.mux.Unlock()
+
+	if s.actionsServiceInfo == nil || rejected.Header.Get("Authorization") != fmt.Sprintf("Bearer %s", s.actionsServiceInfo.Token) {
+		return
+	}
+	s.runnerRegistrationToken = nil
+	s.actionsServiceInfo = nil
 }

@@ -27,6 +27,7 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/go-github/v84/github"
 	"github.com/google/uuid"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	runnerErrors "github.com/cloudbase/garm-provider-common/errors"
@@ -237,4 +238,46 @@ func TestActionServiceInfoKeepsAPIBasePath(t *testing.T) {
 			require.Equal(t, tt.wantPath, gotPath)
 		})
 	}
+}
+
+// The client outlives a single operation, so a token that gets rejected
+// before it expires must not be used again.
+func TestRejectedAdminTokenIsReplaced(t *testing.T) {
+	var issued int
+	srv := httptest.NewUnstartedServer(nil)
+	srv.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/actions/runner-registration" {
+			issued++
+			token, _ := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.RegisteredClaims{
+				ID:        fmt.Sprint(issued),
+				ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour)),
+			}).SignedString([]byte("secret"))
+			fmt.Fprintf(w, `{"url": %q, "token": %q}`, srv.URL, token)
+			return
+		}
+		if issued == 1 {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		fmt.Fprint(w, `{"count": 0, "value": []}`)
+	})
+	srv.Start()
+	t.Cleanup(srv.Close)
+	baseURL, err := url.Parse(srv.URL + "/")
+	require.NoError(t, err)
+
+	ghCli := githubClientWithCABundle(t, nil)
+	ghCli.On("GithubBaseURL").Return(baseURL)
+	ghCli.On("CreateEntityRegistrationToken", mock.Anything).Return(&github.RegistrationToken{
+		Token:     github.Ptr("token"),
+		ExpiresAt: &github.Timestamp{Time: time.Now().Add(time.Hour)},
+	}, nil, nil).Twice()
+	cli, err := NewClient(ghCli)
+	require.NoError(t, err)
+
+	_, err = cli.ListRunnerScaleSets(context.Background())
+	require.ErrorIs(t, err, runnerErrors.ErrUnauthorized)
+	_, err = cli.ListRunnerScaleSets(context.Background())
+	require.NoError(t, err)
+	require.Equal(t, 2, issued)
 }

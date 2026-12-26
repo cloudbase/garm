@@ -15,6 +15,7 @@
 package scalesets
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -124,7 +125,11 @@ func (s *ScaleSetClient) GetGithubClient() (common.GithubClient, error) {
 }
 
 func (s *ScaleSetClient) Do(req *http.Request) (*http.Response, error) {
-	return s.doWithClient(s.httpClient, req)
+	resp, err := s.doWithClient(s.httpClient, req)
+	if errors.Is(err, runnerErrors.ErrUnauthorized) {
+		s.dropAdminInfo(req)
+	}
+	return resp, err
 }
 
 // DoLongPoll dispatches a request through the long poll client, whose
