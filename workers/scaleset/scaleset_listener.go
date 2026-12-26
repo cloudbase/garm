@@ -30,7 +30,14 @@ import (
 	"github.com/cloudbase/garm/util/github/scalesets"
 )
 
-const sessionCleanupTimeout = 10 * time.Second
+const (
+	sessionCleanupTimeout = 10 * time.Second
+
+	// messageRetryMinDelay and messageRetryMaxDelay bound the delay between
+	// attempts to process a message that failed.
+	messageRetryMinDelay = 1 * time.Second
+	messageRetryMaxDelay = 30 * time.Second
+)
 
 var closed = make(chan struct{})
 
@@ -158,13 +165,15 @@ func (l *scaleSetListener) scaleSetIDLabel() string {
 	return strconv.FormatUint(uint64(l.scaleSetHelper.GetScaleSet().ID), 10)
 }
 
-func (l *scaleSetListener) handleSessionMessage(msg params.RunnerScaleSetMessage) {
+// handleSessionMessage processes one message. An error means the message was
+// not marked as processed, so the next poll returns it again.
+func (l *scaleSetListener) handleSessionMessage(msg params.RunnerScaleSetMessage) error {
 	l.mux.Lock()
 	defer l.mux.Unlock()
 
 	if params.ScaleSetMessageType(msg.MessageType) != params.MessageTypeRunnerScaleSetJobMessages {
 		slog.DebugContext(l.ctx, "message is not a job message, ignoring")
-		return
+		return nil
 	}
 
 	body, err := msg.GetJobsFromBody()
@@ -203,8 +212,7 @@ func (l *scaleSetListener) handleSessionMessage(msg params.RunnerScaleSetMessage
 
 	scaleSetClient, err := l.scaleSetHelper.GetScaleSetClient()
 	if err != nil {
-		slog.ErrorContext(l.ctx, "getting scale set client", "error", err)
-		return
+		return fmt.Errorf("getting scale set client: %w", err)
 	}
 	if len(availableJobs) > 0 {
 		jobIDs := make([]int64, len(availableJobs))
@@ -216,8 +224,7 @@ func (l *scaleSetListener) handleSessionMessage(msg params.RunnerScaleSetMessage
 			l.messageSession.MessageQueueAccessToken(), jobIDs)
 		if err != nil {
 			// don't mark message as processed. It will be requeued.
-			slog.ErrorContext(l.ctx, "acquiring jobs", "error", err)
-			return
+			return fmt.Errorf("acquiring jobs: %w", err)
 		}
 		// HandleJobsAvailable only records jobs in the database for now. The jobs are purely
 		// informational, so an error here won't break anything.
@@ -235,15 +242,13 @@ func (l *scaleSetListener) handleSessionMessage(msg params.RunnerScaleSetMessage
 
 	if len(startedJobs) > 0 {
 		if err := l.scaleSetHelper.HandleJobsStarted(startedJobs); err != nil {
-			slog.ErrorContext(l.ctx, "error handling started jobs", "error", err)
-			return
+			return fmt.Errorf("handling started jobs: %w", err)
 		}
 	}
 
 	if len(completedJobs) > 0 {
 		if err := l.scaleSetHelper.HandleJobsCompleted(completedJobs); err != nil {
-			slog.ErrorContext(l.ctx, "error handling completed jobs", "error", err)
-			return
+			return fmt.Errorf("handling completed jobs: %w", err)
 		}
 	}
 
@@ -260,12 +265,14 @@ func (l *scaleSetListener) handleSessionMessage(msg params.RunnerScaleSetMessage
 	if err := l.messageSession.DeleteMessage(l.listenerCtx, msg.MessageID); err != nil {
 		slog.ErrorContext(l.ctx, "deleting message", "error", err)
 	}
+	return nil
 }
 
 func (l *scaleSetListener) loop() {
 	defer close(l.loopExited)
 	defer l.Stop()
 	retryAfterUnauthorized := false
+	var retryDelay time.Duration
 
 	slog.DebugContext(l.ctx, "starting scale set listener loop", "scale_set", l.scaleSetHelper.GetScaleSet().ScaleSetID)
 	for {
@@ -315,7 +322,18 @@ func (l *scaleSetListener) loop() {
 				// Longpoll returns after 50 seconds. If no message arrives during that interval
 				// we get a nil message. We can simply ignore it and continue.
 				slog.DebugContext(l.ctx, "handling message", "message_id", msg.MessageID)
-				l.handleSessionMessage(msg)
+				if err := l.handleSessionMessage(msg); err != nil {
+					// The broker returns the same message right away, so
+					// without a delay we would spin until it succeeds.
+					retryDelay = min(max(2*retryDelay, messageRetryMinDelay), messageRetryMaxDelay)
+					slog.ErrorContext(l.ctx, "handling message", "message_id", msg.MessageID, "error", err, "retry_in", retryDelay)
+					select {
+					case <-time.After(retryDelay):
+					case <-l.listenerCtx.Done():
+					}
+					continue
+				}
+				retryDelay = 0
 			}
 		}
 	}
